@@ -312,10 +312,14 @@ function mountLyricPlayer(el, opts = {}) {
   linesEl.addEventListener('scrollend', clearPendingScroll);
 
   const breakFollow = () => {
+    if (!autoFollow) return;
     // The reader's own position wins immediately over any scroll we had
     // in flight.
     clearPendingScroll();
     setAutoFollow(false);
+    // Re-resolve straight away so a playback-driven note closes as the
+    // reader starts scrolling, rather than lingering until the next line.
+    applyNoteState();
   };
   linesEl.addEventListener('wheel', breakFollow, { passive: true });
   linesEl.addEventListener('touchmove', breakFollow, { passive: true });
@@ -443,7 +447,14 @@ function mountLyricPlayer(el, opts = {}) {
 
   /** Which note should be open: the reader's choice, else playback's. */
   function resolveOpenNote() {
+    // An explicit selection always wins, however the reader got there.
     if (pinnedNoteIndex !== null) return pinnedNoteIndex;
+
+    // Once they scroll away they are reading the song rather than
+    // following it, so nothing opens on its own until auto-scroll
+    // resumes or a line is selected.
+    if (!autoFollow) return -1;
+
     let found = -1;
     track.snippets.forEach((s, i) => {
       if (idx >= s.startLine) found = i;

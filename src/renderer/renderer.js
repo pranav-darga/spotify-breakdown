@@ -150,8 +150,12 @@ const breakFollow = () => {
   // With no lyrics the pane is an empty box covering most of the window;
   // a stray press there must not arm a control that has nothing to do.
   if (!state.hasLyrics) return;
+  if (!state.autoFollow) return;
   clearPendingScroll();
   setAutoFollow(false);
+  // Re-resolve straight away so a playback-driven note closes as the
+  // reader starts scrolling, rather than lingering until the next line.
+  applyNoteState();
 };
 els.linesEl.addEventListener('wheel', breakFollow, { passive: true });
 els.linesEl.addEventListener('touchmove', breakFollow, { passive: true });
@@ -347,7 +351,15 @@ function updateRelated() {
 els.linesEl.addEventListener('scroll', updateRelated, { passive: true });
 
 function resolveOpenNote() {
+  // An explicit selection always wins, however the reader got there.
   if (state.pinnedNoteIndex !== null) return state.pinnedNoteIndex;
+
+  // Once they scroll away they are reading the song, not following it.
+  // Notes tied to playback would drift through that view uninvited, so
+  // nothing opens on its own until auto-scroll resumes or a line is
+  // selected.
+  if (!state.autoFollow) return -1;
+
   let found = -1;
   state.snippets.forEach((s, i) => {
     if (state.currentLineIndex >= s.startLine) found = i;
