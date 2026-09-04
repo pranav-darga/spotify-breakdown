@@ -313,12 +313,19 @@ body {
   transition: text-decoration-color 200ms ease-out;
 }
 
-/* Brightening is applied per passage, not per line: hovering, focusing,
-   or opening a note lights every line that note covers. */
+/* Brightening is applied per passage, not per line. Three tiers, so the
+   underline means something different at each: faint = this line carries
+   context; medium = the passage the open note describes; bright = the
+   passage being sung right now. */
 .lp__row.is-group-hover .lp__line,
 .lp__row.is-group-active .lp__line,
 .lp__row.is-annotated.is-current .lp__line {
-  text-decoration-color: rgb(255 255 255 / 0.6);
+  text-decoration-color: rgb(255 255 255 / 0.45);
+}
+
+.lp__row.is-group-playing .lp__line {
+  text-decoration-color: rgb(255 255 255 / 0.85);
+  text-decoration-thickness: 2px;
 }
 
 /* ── Context notes ─────────────────────────────────────────────────── */

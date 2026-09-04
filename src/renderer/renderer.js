@@ -358,8 +358,18 @@ function resolveOpenNote() {
 function applyNoteState() {
   state.activeNoteIndex = resolveOpenNote();
   noteEls.forEach((n, i) => n.classList.toggle('is-open', i === state.activeNoteIndex));
-  rowEls.forEach(r => r.classList.remove('is-group-active'));
+  rowEls.forEach(r => r.classList.remove('is-group-active', 'is-group-playing'));
   rowsInSnippet(state.activeNoteIndex).forEach(r => r.classList.add('is-group-active'));
+
+  // Distinct from the open note's passage: a note stays open after
+  // playback has left the lines it covers, so marking only that would
+  // keep underlining a passage you are no longer hearing. This marks the
+  // passage the current line actually falls inside, so the underline
+  // shows exactly what the note on screen is talking about.
+  const playing = snippetIndexForLine(state.currentLineIndex);
+  if (playing !== -1) {
+    rowsInSnippet(playing).forEach(r => r.classList.add('is-group-playing'));
+  }
   updateRelated();
 }
 

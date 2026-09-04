@@ -206,9 +206,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
   transition: text-decoration-color 200ms ease-out;
 }
 
+/* Three tiers, so the underline says something different at each:
+   faint = this line carries context; medium = the passage the open note
+   describes; bright = the passage being sung right now. */
 .lp__row.is-group-hover .lp__line,
 .lp__row.is-group-active .lp__line {
-  text-decoration-color: rgb(255 255 255 / 0.6);
+  text-decoration-color: rgb(255 255 255 / 0.45);
+}
+
+.lp__row.is-group-playing .lp__line {
+  text-decoration-color: rgb(255 255 255 / 0.85);
+  text-decoration-thickness: 2px;
 }
 
 /* ── Context notes ─────────────────────────────────────────────────── */
