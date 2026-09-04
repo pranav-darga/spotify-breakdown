@@ -273,9 +273,16 @@ body {
   transition: opacity 420ms ease-out;
 }
 
-/* Lyrics keep the left, notes get reserved space on the right. */
+/* Column split. Both sides are inset from the stage edges, and the lyric
+   column is deliberately narrow: left-aligned lines were ending far short
+   of the reserved space, leaving a wide dead gap before the note. A
+   narrower column both closes that gap and lets longer lines wrap, which
+   is how the reference reads. */
 @media (min-width: 900px) {
-  .lp__row { padding-right: 38%; }
+  .lp__row {
+    padding-left: 5%;
+    padding-right: 49%; /* 39% note + 5% right inset + 5% gutter */
+  }
 }
 
 /* Heavy, tight, left-aligned: the line being sung is solid white and
@@ -321,8 +328,8 @@ body {
     display: block;
     position: absolute;
     top: 50%;
-    right: 0;
-    width: 34%;
+    right: 5%;
+    width: 39%;
     padding: var(--s-3) var(--s-4);
     border-radius: 14px;
     /* A translucent plate rather than a solid card: it has to sit on a
@@ -332,6 +339,38 @@ body {
     transform: translateY(-50%) translateX(calc((1 - var(--lp-note-dim, 0)) * 0.75rem));
     transition: opacity 500ms ease-out, transform 500ms ease-out;
   }
+}
+
+/* ── Idle placeholder for the note column ──────────────────────────── */
+
+.lp__idle {
+  display: none;
+  pointer-events: none;
+}
+
+@media (min-width: 900px) {
+  .lp__idle {
+    display: block;
+    position: absolute;
+    top: 50%;
+    right: 5%;
+    width: 39%;
+    padding: var(--s-3) var(--s-4);
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity 500ms ease-out;
+  }
+
+  .lp__idle.is-visible { opacity: 1; }
+}
+
+.lp__idle .lp__note-label { color: rgb(255 255 255 / 0.32); }
+
+.lp__idle-body {
+  color: rgb(255 255 255 / 0.42);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  max-width: 32ch;
 }
 
 .lp__note-label {

@@ -160,6 +160,11 @@ function mountLyricPlayer(el, opts = {}) {
           }).join('')}
         </div>
 
+        <aside class="lp__idle">
+          <span class="lp__note-label">Context</span>
+          <p class="lp__idle-body"></p>
+        </aside>
+
         <button class="lp__resume" type="button" hidden>
           <span class="lp__resume-arrow" aria-hidden="true"></span>
           Resume auto-scroll
@@ -171,7 +176,7 @@ function mountLyricPlayer(el, opts = {}) {
           ? `<div class="lp__summary">
                <button class="lp__summary-toggle" type="button"
                        aria-expanded="false" aria-controls="${uid}-summary">
-                 <span>What this song is about</span>
+                 <span>About this song</span>
                  <span class="lp__summary-chevron" aria-hidden="true"></span>
                </button>
                <div class="lp__summary-panel" id="${uid}-summary">
@@ -198,6 +203,8 @@ function mountLyricPlayer(el, opts = {}) {
   const linesEl = el.querySelector('.lp__lines');
   const rowEls = [...el.querySelectorAll('.lp__row')];
   const resumeBtn = el.querySelector('.lp__resume');
+  const idleEl = el.querySelector('.lp__idle');
+  const idleBody = el.querySelector('.lp__idle-body');
   const fillEl = el.querySelector('.lp__fill');
   const elapsedEl = el.querySelector('.lp__elapsed');
   const playBtn = el.querySelector('.lp__play');
@@ -295,6 +302,20 @@ function mountLyricPlayer(el, opts = {}) {
       row.style.setProperty('--lp-note-dim', isActiveNote ? '1' : '0');
       row.classList.toggle('is-note-visible', isActiveNote);
     });
+
+    // Keep the note column occupied between notes: an empty half of the
+    // player reads as something failing to load rather than as breathing
+    // room. The placeholder says what the column is for and when the next
+    // note lands, so the wait is legible.
+    if (idleEl) {
+      idleEl.classList.toggle('is-visible', !active);
+      if (!active) {
+        const next = track.snippets.find(s => s.startLine > idx);
+        idleBody.textContent = next
+          ? `Notes land here when a line has something worth unpacking. Next one in ${next.startLine - idx} line${next.startLine - idx === 1 ? '' : 's'}.`
+          : 'That was the last note in this song.';
+      }
+    }
 
     if (autoFollow) scrollToRow(rowEls[idx]);
 
