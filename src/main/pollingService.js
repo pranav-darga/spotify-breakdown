@@ -84,11 +84,22 @@ class PollingService {
 
   async tick() {
     try {
+      // Spotify's progress_ms describes the moment it handled the
+      // request, so it is already stale when it reaches us. Half the
+      // round trip is the closest estimate of how stale.
+      let sentAt = Date.now();
       let data = await getCurrentlyPlaying(this.accessToken);
+      let roundTrip = Date.now() - sentAt;
 
       if (data === 'EXPIRED') {
+        sentAt = Date.now();
         data = await this.handleExpiredToken();
+        // This path includes a token refresh, so the measurement is not
+        // a clean round trip; the cap below keeps it from skewing time.
+        roundTrip = Date.now() - sentAt;
       }
+
+      const latencyMs = Math.min(Math.round(roundTrip / 2), 400);
 
       this.consecutiveFailures = 0;
 
@@ -125,13 +136,19 @@ class PollingService {
         });
       }
 
-      const currentLineIndex = this.lines ? getCurrentLineIndex(this.lines, progressMs) : -1;
+      // currentLineIndex is still sent as a fallback, but the renderer
+      // now runs its own clock between polls: recomputing the line only
+      // once a second left the highlight up to a full second behind,
+      // which is a whole line on a fast track.
+      const correctedProgressMs = Math.min(progressMs + latencyMs, durationMs);
+      const currentLineIndex = this.lines ? getCurrentLineIndex(this.lines, correctedProgressMs) : -1;
       this.send('progress-tick', {
         trackId,
-        progressMs,
+        progressMs: correctedProgressMs,
         durationMs,
         isPlaying: data.is_playing,
         currentLineIndex,
+        latencyMs,
       });
 
       this.scheduleNext(POLL_INTERVAL_MS);

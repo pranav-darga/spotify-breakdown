@@ -39,6 +39,7 @@ const els = {
   analysing: document.getElementById('analysing'),
   progressFill: document.getElementById('progress-fill'),
   progressTime: document.getElementById('progress-time'),
+  syncOffset: document.getElementById('sync-offset'),
   connectionBanner: document.getElementById('connection-banner'),
   authOverlay: document.getElementById('auth-overlay'),
   authUrlInput: document.getElementById('auth-url-input'),
@@ -54,6 +55,38 @@ const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 let rowEls = [];
 let noteEls = [];
 let spacers = { top: null, bottom: null };
+
+// ── Playback clock ──────────────────────────────────────────────────────
+// Spotify is polled once a second, which is far too coarse to drive a
+// lyric highlight: on a fast track a whole line can pass between polls.
+// Each poll anchors this clock and the position is extrapolated from it
+// every frame, so the sync error drops from up to a second to the time
+// between frames.
+const clock = { progressMs: 0, durationMs: 0, at: 0, playing: false };
+
+// Positive values move the lyrics earlier. lrclib timings are
+// community-contributed and vary in accuracy from track to track, so
+// this is adjustable at runtime rather than a fixed constant.
+let syncOffsetMs = 0;
+const SYNC_STEP_MS = 50;
+
+function estimatedProgressMs() {
+  if (!clock.at) return 0;
+  const sincePoll = clock.playing ? performance.now() - clock.at : 0;
+  const estimate = clock.progressMs + sincePoll + syncOffsetMs;
+  return Math.max(0, Math.min(estimate, clock.durationMs || estimate));
+}
+
+function lineIndexAt(ms) {
+  const lines = state.lines;
+  if (!lines || !lines.length) return -1;
+  let idx = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].ms <= ms) idx = i;
+    else break;
+  }
+  return idx;
+}
 
 function fmtTime(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -383,20 +416,14 @@ window.lyricsApi.onTrackChanged(data => {
 
 window.lyricsApi.onProgressTick(data => {
   state.playing = data.isPlaying !== false;
-  els.progressTime.textContent = `${fmtTime(data.progressMs)} / ${fmtTime(data.durationMs)}`;
-  const ratio = data.durationMs ? Math.min(1, data.progressMs / data.durationMs) : 0;
-  els.progressFill.style.transform = `scaleX(${ratio})`;
-
-  if (state.hasLyrics && data.currentLineIndex !== state.currentLineIndex) {
-    state.currentLineIndex = data.currentLineIndex;
-    applyLineStyles();
-    applyNoteState();
-    if (state.autoFollow) scrollToRow(rowEls[state.currentLineIndex]);
-    if (state.currentLineIndex === rowEls.length - 1 && !state.summaryOpen
-        && state.summaryStatus === 'ready') {
-      setSummary(true, true);
-    }
-  }
+  // Anchor the local clock. Between polls the position is extrapolated
+  // from this, so the highlight tracks the song continuously instead of
+  // stepping once a second.
+  clock.progressMs = data.progressMs;
+  clock.durationMs = data.durationMs;
+  clock.at = performance.now();
+  clock.playing = state.playing;
+  updateRelated();
 });
 
 window.lyricsApi.onNothingPlaying(() => {
@@ -469,6 +496,60 @@ window.lyricsApi.onRelatedUpdate(data => {
     els.relatedList.appendChild(li);
   }
   updateRelated();
+});
+
+// ── Frame loop ──────────────────────────────────────────────────────────
+// Everything time-driven is updated here rather than on the poll, so the
+// highlight, the progress bar and the clock all move continuously.
+
+function tickFrame() {
+  const ms = estimatedProgressMs();
+
+  els.progressTime.textContent = `${fmtTime(ms)} / ${fmtTime(clock.durationMs)}`;
+  const ratio = clock.durationMs ? Math.min(1, ms / clock.durationMs) : 0;
+  els.progressFill.style.transform = `scaleX(${ratio})`;
+
+  if (state.hasLyrics) {
+    const idx = lineIndexAt(ms);
+    if (idx !== -1 && idx !== state.currentLineIndex) {
+      state.currentLineIndex = idx;
+      applyLineStyles();
+      applyNoteState();
+      if (state.autoFollow) scrollToRow(rowEls[idx]);
+      if (idx === rowEls.length - 1 && !state.summaryOpen && state.summaryStatus === 'ready') {
+        setSummary(true, true);
+      }
+    }
+  }
+
+  requestAnimationFrame(tickFrame);
+}
+
+requestAnimationFrame(tickFrame);
+
+// ── Manual sync nudge ───────────────────────────────────────────────────
+// [ and ] shift the lyrics earlier or later, \ resets. Needed because a
+// track's LRC timings can be off by a fixed amount no amount of clock
+// accuracy will fix.
+
+function showOffset() {
+  const sign = syncOffsetMs > 0 ? '+' : '';
+  els.syncOffset.textContent = syncOffsetMs === 0
+    ? 'Sync reset'
+    : `Lyrics ${sign}${syncOffsetMs} ms`;
+  els.syncOffset.hidden = false;
+  clearTimeout(showOffset.timer);
+  showOffset.timer = setTimeout(() => { els.syncOffset.hidden = true; }, 1400);
+}
+
+window.addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement) return;
+  if (e.key === '[') syncOffsetMs -= SYNC_STEP_MS;
+  else if (e.key === ']') syncOffsetMs += SYNC_STEP_MS;
+  else if (e.key === '\\') syncOffsetMs = 0;
+  else return;
+  e.preventDefault();
+  showOffset();
 });
 
 // ── Auth + errors ───────────────────────────────────────────────────────
