@@ -36,6 +36,7 @@ const els = {
   summaryBy: document.getElementById('summary-by'),
   summaryBody: document.getElementById('summary-body'),
   resumeBtn: document.getElementById('resume-btn'),
+  analysing: document.getElementById('analysing'),
   progressFill: document.getElementById('progress-fill'),
   progressTime: document.getElementById('progress-time'),
   connectionBanner: document.getElementById('connection-banner'),
@@ -52,6 +53,7 @@ const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 
 let rowEls = [];
 let noteEls = [];
+let spacers = { top: null, bottom: null };
 
 function fmtTime(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -144,11 +146,22 @@ function rowsInSnippet(snippetIndex) {
   return rowEls.slice(s.startLine, s.endLine + 1);
 }
 
+function makeSpacer() {
+  const s = document.createElement('div');
+  s.className = 'lp__spacer';
+  s.setAttribute('aria-hidden', 'true');
+  return s;
+}
+
 function renderLines() {
   els.linesEl.innerHTML = '';
   rowEls = [];
   noteEls = [];
+  spacers = { top: null, bottom: null };
   if (!state.lines) return;
+
+  spacers.top = makeSpacer();
+  els.linesEl.appendChild(spacers.top);
 
   for (const line of state.lines) {
     const row = document.createElement('div');
@@ -163,7 +176,11 @@ function renderLines() {
     els.linesEl.appendChild(row);
     rowEls.push(row);
   }
-  sizeTrailingSpace();
+
+  spacers.bottom = makeSpacer();
+  els.linesEl.appendChild(spacers.bottom);
+
+  sizePaneSpacing();
   els.linesEl.scrollTop = 0; // a new song opens at its first line
   renderNotes();
   applyLineStyles();
@@ -227,9 +244,19 @@ function renderNotes() {
 // Trailing space equal to half the pane, so the closing line can still
 // reach the middle. Sized from the pane's measured height because
 // percentage padding would resolve against its width.
-function sizeTrailingSpace() {
-  const half = Math.round(els.linesEl.clientHeight / 2);
-  if (half > 0) els.linesEl.style.paddingBottom = `${half}px`;
+// Head and tail room, as real elements rather than padding on the pane.
+// Padding was the obvious approach and did not survive contact: the
+// inline values were set correctly and simply never reached layout, with
+// no stylesheet rule claiming the property. Spacers behave predictably.
+//
+// The top spacer clears the pane's 6% mask fade, so the opening line
+// arrives fully lit; the bottom one lets the closing line still reach the
+// middle.
+function sizePaneSpacing() {
+  const height = els.linesEl.clientHeight;
+  if (height <= 0 || !spacers.top) return;
+  spacers.top.style.height = `${Math.round(height * 0.06) + 8}px`;
+  spacers.bottom.style.height = `${Math.round(height / 2)}px`;
 }
 
 // Each note sits at the exact vertical midpoint of the range it covers.
@@ -246,7 +273,7 @@ function placeNotes() {
 
 if ('ResizeObserver' in window) {
   new ResizeObserver(() => {
-    sizeTrailingSpace();
+    sizePaneSpacing();
     placeNotes();
   }).observe(els.linesEl);
 }
@@ -338,6 +365,7 @@ window.lyricsApi.onTrackChanged(data => {
   els.summaryName.textContent = data.trackName;
   els.summaryBy.textContent = data.artist;
   els.summaryToggle.hidden = true;
+  els.analysing.hidden = true;
 
   if (data.hasLyrics) {
     els.statusMessage.classList.add('hidden');
@@ -386,6 +414,7 @@ window.lyricsApi.onNothingPlaying(() => {
   noteEls = [];
   els.relatedPanel.classList.remove('is-visible');
   els.summaryToggle.hidden = true;
+  els.analysing.hidden = true;
   setSummary(false, false);
   els.statusMessage.textContent = 'Nothing is currently playing on Spotify. Start a song and this will update automatically.';
   els.statusMessage.classList.remove('hidden');
@@ -393,6 +422,10 @@ window.lyricsApi.onNothingPlaying(() => {
 
 window.lyricsApi.onSummaryUpdate(data => {
   state.summaryStatus = data.status;
+  // The indicator occupies the slot the summary button will take, so the
+  // controls row never jumps as the analysis lands.
+  els.analysing.hidden = data.status !== 'pending';
+
   if (data.status === 'ready' && data.text) {
     els.summaryBody.textContent = data.text;
     els.summaryToggle.hidden = false;

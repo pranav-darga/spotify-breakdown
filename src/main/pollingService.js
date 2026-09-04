@@ -121,6 +121,7 @@ class PollingService {
           durationMs,
           albumId: track.album?.id || null,
           artistId: track.artists?.[0]?.id || null,
+          artistName: track.artists?.[0]?.name || null,
         });
       }
 
@@ -161,10 +162,10 @@ class PollingService {
     return getCurrentlyPlaying(this.accessToken);
   }
 
-  async onTrackChanged({ trackId, trackName, artist, album, durationMs, albumId, artistId }) {
+  async onTrackChanged({ trackId, trackName, artist, album, durationMs, albumId, artistId, artistName }) {
     // Best-effort listening suggestions, fired alongside lyrics. Failures
     // are swallowed: an empty list simply leaves the panel out.
-    getRelatedTracks(this.accessToken, { albumId, artistId, trackId })
+    getRelatedTracks(this.accessToken, { albumId, artistId, artistName, trackId })
       .then(related => {
         if (this.currentTrackId !== trackId) return;
         this.send('related-update', { trackId, related });

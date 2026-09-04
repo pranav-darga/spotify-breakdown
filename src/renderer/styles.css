@@ -164,12 +164,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex;
   flex-direction: column;
   gap: clamp(0.5rem, 1vh, 0.85rem);
-  padding-block: 0;
+  /* No padding declared here on purpose. JS sets padding-top/-bottom from
+     the pane's measured height, and a logical `padding-block` here won
+     over those physical inline values, silently zeroing both. */
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 90%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 90%, transparent 100%);
 }
 
 .lp__lines::-webkit-scrollbar { display: none; }
+
+/* flex: none so the pane's flex layout cannot shrink these away. */
+.lp__spacer { flex: none; }
 
 .lp__row { position: relative; }
 
@@ -369,6 +374,40 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: #14121a;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
   transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Sits in the controls row, in the slot the summary button will occupy
+   once the analysis lands — so progress is visible without anything
+   being laid over the lyrics. */
+.lp__analysing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 34px;
+  padding: 0 var(--s-3);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  color: rgb(255 255 255 / 0.72);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.lp__spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.22);
+  border-top-color: rgb(255 255 255 / 0.9);
+  animation: lp-spin 700ms linear infinite;
+}
+
+@keyframes lp-spin { to { transform: rotate(360deg); } }
+
+/* With motion reduced the ring stops, so the label carries the state on
+   its own — hence wording that reads as progress rather than a caption. */
+@media (prefers-reduced-motion: reduce) {
+  .lp__spinner { border-top-color: rgb(255 255 255 / 0.5); }
 }
 
 .lp__resume:hover { transform: translateY(-2px); }

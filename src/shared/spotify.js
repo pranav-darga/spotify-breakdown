@@ -24,9 +24,20 @@ async function getJson(url, accessToken) {
  * Entirely best-effort — a failure here must never disturb playback or
  * lyrics, so every step degrades to an empty list.
  */
-async function getRelatedTracks(accessToken, { albumId, artistId, trackId, limit = 4 }) {
+async function getRelatedTracks(accessToken, { albumId, artistId, artistName, trackId, limit = 4 }) {
   const related = [];
+  const seenIds = new Set([trackId]);
+  const seenTitles = new Set();
 
+  const add = (track, meta) => {
+    const key = track.name.toLowerCase();
+    if (seenIds.has(track.id) || seenTitles.has(key)) return;
+    seenIds.add(track.id);
+    seenTitles.add(key);
+    related.push({ title: track.name, meta });
+  };
+
+  // The next track on the album, when the song is on one and isn't last.
   if (albumId) {
     const album = await getJson(
       `https://api.spotify.com/v1/albums/${albumId}/tracks?limit=50`,
@@ -36,25 +47,26 @@ async function getRelatedTracks(accessToken, { albumId, artistId, trackId, limit
     const items = album?.items ?? [];
     const position = items.findIndex(t => t.id === trackId);
     const next = position >= 0 ? items[position + 1] : null;
-    if (next) {
-      related.push({ title: next.name, meta: 'Next on this album' });
-    }
+    if (next) add(next, 'Next on this album');
   }
 
-  if (artistId && related.length < limit) {
-    // No explicit market: Spotify infers it from the user token, and the
-    // old `from_token` value is deprecated and rejected outright.
-    const top = await getJson(
-      `https://api.spotify.com/v1/artists/${artistId}/top-tracks`,
+  // More by the same artist. Deliberately search rather than
+  // /artists/{id}/top-tracks: that endpoint answers 403 for this app, as
+  // Spotify restricts a set of catalogue endpoints to apps with extended
+  // quota. Search is not restricted, so results are filtered back down to
+  // the artist by id rather than trusting the query to do it.
+  if (artistName && related.length < limit) {
+    // limit stays at 10: this app's quota rejects anything higher with
+    // "Invalid limit", which fails the whole request rather than clamping.
+    const found = await getJson(
+      `https://api.spotify.com/v1/search?q=${encodeURIComponent(artistName)}&type=track&limit=10`,
       accessToken
     ).catch(() => null);
 
-    for (const t of top?.tracks ?? []) {
+    for (const t of found?.tracks?.items ?? []) {
       if (related.length >= limit) break;
-      // Skip the song already playing, and anything already listed.
-      if (t.id === trackId) continue;
-      if (related.some(r => r.title === t.name)) continue;
-      related.push({ title: t.name, meta: t.artists?.[0]?.name ?? 'Same artist' });
+      if (!t.artists?.some(a => a.id === artistId)) continue;
+      add(t, t.album?.name || 'More from this artist');
     }
   }
 
