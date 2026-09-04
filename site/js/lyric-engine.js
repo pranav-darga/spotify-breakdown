@@ -216,6 +216,9 @@ function mountLyricPlayer(el, opts = {}) {
   let playing = autoplay;
   let idx = -1;
   let rafId = null;
+  // Index of the one note currently open, or -1 before the song has
+  // reached any annotated passage.
+  let activeNoteIndex = -1;
 
   // ── Note placement ───────────────────────────────────────────────────
   // Each note is parked at the vertical midpoint of the whole range it
@@ -355,7 +358,40 @@ function mountLyricPlayer(el, opts = {}) {
 
   function closeAllNotes() {
     noteEls.forEach(n => n.classList.remove('is-open'));
+    activeNoteIndex = -1;
   }
+
+  /** Is this note anywhere inside the scroller's visible band? */
+  function noteInFrame(noteEl) {
+    const height = noteEl.offsetHeight;
+    if (!height) return false;
+    // `top` holds the note's centre; it is drawn with translateY(-50%).
+    const top = noteEl.offsetTop - height / 2;
+    return top + height > linesEl.scrollTop
+      && top < linesEl.scrollTop + linesEl.clientHeight;
+  }
+
+  // "Other songs like this" is strictly an alternative to a note, never a
+  // companion: it fills the column before the song reaches its first
+  // annotated passage, and again once the final note has scrolled out of
+  // frame. In the gaps between notes the previous note is still open, so
+  // the column is already spoken for.
+  function updateIdle() {
+    if (!idleEl) return;
+    let show;
+    if (activeNoteIndex === -1) {
+      show = true;
+    } else if (activeNoteIndex === noteEls.length - 1) {
+      show = !noteInFrame(noteEls[activeNoteIndex]);
+    } else {
+      show = false;
+    }
+    idleEl.classList.toggle('is-visible', show);
+  }
+
+  // Scrolling changes what is in frame, so the last-note case has to be
+  // re-checked on scroll as well as on line changes.
+  linesEl.addEventListener('scroll', updateIdle, { passive: true });
 
   function setCurrent(next) {
     if (next === idx) return;
@@ -374,15 +410,16 @@ function mountLyricPlayer(el, opts = {}) {
       row.querySelector('.lp__line').style.setProperty('--lp-dim', String(dim));
     });
 
-    // A note opens when the song reaches its passage and then stays open.
-    // It is never faded out: it leaves by scrolling out of frame with the
-    // lines it belongs to.
-    const active = track.snippets.find(s => idx >= s.startLine && idx <= s.endLine) || null;
+    // Exactly one note is open: the most recent passage the song has
+    // reached. It stays open, travelling with its lines and leaving the
+    // frame by scrolling, until the next passage opens and closes it.
+    activeNoteIndex = -1;
     track.snippets.forEach((s, i) => {
-      if (idx >= s.startLine) noteEls[i].classList.add('is-open');
+      if (idx >= s.startLine) activeNoteIndex = i;
     });
+    noteEls.forEach((node, i) => node.classList.toggle('is-open', i === activeNoteIndex));
 
-    if (idleEl) idleEl.classList.toggle('is-visible', !active);
+    updateIdle();
 
     if (autoFollow) scrollToRow(rowEls[idx]);
 
