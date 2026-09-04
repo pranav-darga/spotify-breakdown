@@ -1,91 +1,67 @@
 # Spotify Lyrics Sync
 
-A single-file Node.js CLI that shows real-time, karaoke-style synced lyrics for whatever is currently playing on your Spotify account — right in your terminal.
+A desktop popup that follows along with whatever you're listening to on Spotify — synced lyrics, an AI-generated summary of the song's meaning, and hover/click context notes on individual lines.
 
-## What it does
+## Status
 
-1. Polls Spotify once per second to find out what track you're playing and your exact playback position.
-2. Looks up synced (line-by-line, timestamped) lyrics for that track from the free [lrclib.net](https://lrclib.net) database.
-3. Redraws the terminal every second, highlighting the current lyric line in green with a handful of lines of context fading in gray above/below it — like a simple karaoke display.
+This is being built in phases (see the project's plan). Currently implemented:
 
-## Files
+- **Phase 1 — done.** Electron popup window with real-time synced lyrics, replacing the original terminal CLI.
+- **Phase 2 — AI song summary.** Not yet built.
+- **Phase 3 — per-line context snippets.** Not yet built.
+- **Phase 4 — auto-scroll manual-override UX.** Not yet built (current scrolling is a naive follow).
+- **Phase 5 — frameless/draggable popup chrome, theming polish.** Not yet built (currently a normal framed window).
 
-| File | Purpose |
-|---|---|
-| `index.js` | The entire app — auth, polling loop, lyrics fetching/parsing, terminal rendering. |
-| `package.json` | Project metadata + dependencies (`open`, `selfsigned`). |
-| `.tokens.json` | *(created at runtime, gitignored)* Cached Spotify access/refresh tokens. |
-| `.cert.pem` / `.key.pem` | Leftover self-signed cert files from an earlier approach (an HTTPS callback server). **Not used** by the current code — safe to ignore or delete. |
-| `.gitignore` | Excludes tokens, certs, and `node_modules`. |
+## Architecture
 
-## How authentication works
-
-The app uses Spotify's **OAuth Authorization Code flow**:
-
-1. On first run (or once tokens expire and can't be refreshed), it opens your browser to Spotify's `/authorize` page with your `client_id`, the requested scopes, and a `redirect_uri` of `http://127.0.0.1:8888/callback`.
-2. You log in and approve access. Spotify redirects your browser to that URI with an authorization `code` in the query string — but since nothing is actually listening on port 8888, the browser shows a **"This site can't be reached"** page. That's expected.
-3. You copy the full URL from the address bar and paste it into the terminal.
-4. The script extracts the `code`, exchanges it for an **access token** + **refresh token** via `POST /api/token`, and saves both to `.tokens.json` along with a timestamp.
-5. On subsequent runs, it loads the cached tokens and silently refreshes the access token in the background once it's near expiry — no browser interaction needed unless the refresh token itself becomes invalid.
-
-**Scopes requested:** `user-read-currently-playing user-read-playback-state`
-
-## Required setup
-
-You need a free Spotify Developer app to get a Client ID and Client Secret:
-
-1. Go to https://developer.spotify.com/dashboard and log in.
-2. Click **Create app**, fill in any name/description.
-3. Set the **Redirect URI** to exactly:
-   ```
-   http://127.0.0.1:8888/callback
-   ```
-   (Must match exactly — no `localhost`, no trailing slash, no `https`. Spotify does an exact string match and will reject the login with a "redirect_uri: Not matching configuration" error otherwise.)
-4. Enable **Web API** under "APIs used" and save.
-5. From the app's Settings page, copy the **Client ID** and **Client Secret**.
-
-## Running it
-
-The script reads credentials from environment variables — there's no `.env` file support.
-
-**Git Bash:**
-```bash
-cd "/c/Vibe Code/spotify"
-export SPOTIFY_CLIENT_ID="your_client_id"
-export SPOTIFY_CLIENT_SECRET="your_client_secret"
-node index.js
 ```
-or inline in one line:
-```bash
-SPOTIFY_CLIENT_ID="your_id" SPOTIFY_CLIENT_SECRET="your_secret" node index.js
+src/
+  shared/       Pure Node logic — no Electron/DOM imports. Auth, Spotify API, lyrics parsing.
+  main/         Electron main process. Owns all network/auth/polling logic, pushes state to the UI over IPC.
+  preload/      contextBridge script — the only thing the renderer can use to talk to main.
+  renderer/     The UI itself (HTML/CSS/JS). No Node access — sandboxed, contextIsolation on.
 ```
 
-**PowerShell:**
+**Data flow:** `main/pollingService.js` polls Spotify once a second, fetches synced lyrics from [lrclib.net](https://lrclib.net) when the track changes, and pushes state (`track-changed`, `progress-tick`, `nothing-playing`, etc.) to the renderer via `webContents.send`. The renderer (`src/renderer/renderer.js`) only renders what it's told — it never calls Spotify, lrclib, or (later) Claude directly.
+
+**Auth:** Same Spotify OAuth Authorization Code flow as the original CLI, but the "paste the redirect URL" step now happens in an in-app overlay instead of a terminal prompt (`src/shared/auth.js#authenticate` takes `openUrl`/`promptForRedirectUrl` as injected callbacks so it isn't tied to a terminal). Tokens are cached in `.tokens.json` (gitignored) exactly as before.
+
+**Module system note:** everything under `src/shared/` and `src/main/` is CommonJS (`require`/`module.exports`), not ESM. Electron's main process has known fragility with `"type": "module"` + named imports from the built-in `electron` module (crashes with `Cannot read properties of undefined (reading 'exports')` on some Windows/Electron combos) — CommonJS avoids the whole class of bug. The `open` package is ESM-only, so it's loaded via a lazy `await import('open')` inside `pollingService.js`.
+
+## Setup
+
+You need a free Spotify Developer app — see the original setup steps (unchanged):
+
+1. https://developer.spotify.com/dashboard → **Create app**.
+2. Redirect URI must be exactly `http://127.0.0.1:8888/callback` (not `localhost`, no trailing slash, no `https`).
+3. Enable **Web API**, save, then copy the **Client ID** and **Client Secret** from Settings.
+
+Set credentials as environment variables before running (or in a `.env` file — loaded automatically via Node's built-in `process.loadEnvFile()`):
+
+```bash
+# Git Bash
+export SPOTIFY_CLIENT_ID="your_id"
+export SPOTIFY_CLIENT_SECRET="your_secret"
+```
 ```powershell
-$env:SPOTIFY_CLIENT_ID = "your_client_id"
-$env:SPOTIFY_CLIENT_SECRET = "your_client_secret"
-node index.js
+# PowerShell
+$env:SPOTIFY_CLIENT_ID = "your_id"
+$env:SPOTIFY_CLIENT_SECRET = "your_secret"
 ```
 
-> Env vars must be set in the **same shell session** that runs `node index.js` — they don't persist across separate terminal windows/commands.
+Once Phase 2 lands, `ANTHROPIC_API_KEY` will also be needed for AI summaries/snippets — the app works fine without it, those sections just stay hidden.
 
-## Behavior while running
+## Running
 
-- **Nothing playing:** shows a "Nothing is currently playing" message and checks again every 3 seconds.
-- **Track changes:** clears the screen, shows a "Loading lyrics..." message, and fetches new synced lyrics from lrclib.net.
-- **No synced lyrics found:** shows the track/artist name once with a "No synced lyrics found" note (doesn't spam the message every tick).
-- **Lyrics found:** re-renders every second with the current line highlighted, ± 4 lines of context, plus elapsed/total time.
-- **Token expiry (401 from Spotify):** automatically refreshes the access token and retries.
-- Exit anytime with **Ctrl+C**.
+```bash
+npm install
+npm start
+```
 
-## Dependencies
-
-- [`open`](https://www.npmjs.com/package/open) — opens the Spotify login URL in your default browser.
-- [`selfsigned`](https://www.npmjs.com/package/selfsigned) — listed in `package.json` but currently unused in `index.js` (likely a remnant of an earlier HTTPS-server-based redirect approach, alongside `.cert.pem`/`.key.pem`).
+First run shows an in-app overlay to complete Spotify login (same copy-paste-the-redirect-URL flow as before, just inside the window instead of a terminal). After that, the window follows whatever's currently playing automatically.
 
 ## Known rough edges
 
-- No `.env` support — credentials must be exported manually each session (or persisted via shell profile / Windows user env vars).
-- `selfsigned`, `.cert.pem`, and `.key.pem` appear to be dead weight from an earlier design and could be removed along with the dependency in `package.json` if not needed going forward.
-- No automated tests.
-- Not yet a git repository (no `.git` folder present).
+- No packaging/installer — dev-mode only (`npm start` / `electron .`) by design for now.
+- Window is a normal framed window until Phase 5 adds the frameless/draggable "popup" chrome.
+- Auto-scroll is a naive follow-the-current-line until Phase 4 adds manual-scroll-override + "jump to live".

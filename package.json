@@ -1,13 +1,15 @@
 {
   "name": "spotify-lyrics",
   "version": "1.0.0",
-  "type": "module",
-  "description": "Real-time synced lyrics for Spotify",
+  "description": "Desktop popup showing real-time synced lyrics for Spotify, with AI-generated context and summaries",
+  "main": "src/main/main.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "electron ."
   },
   "dependencies": {
-    "open": "^10.1.0",
-    "selfsigned": "^5.5.0"
+    "open": "^10.1.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
   }
 }

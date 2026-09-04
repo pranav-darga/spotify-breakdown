@@ -1,4 +1,4 @@
 .tokens.json
-.cert.pem
-.key.pem
+.cache/
+.env
 node_modules/
