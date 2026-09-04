@@ -378,8 +378,15 @@ function resolveOpenNote() {
 function applyNoteState() {
   state.activeNoteIndex = resolveOpenNote();
   noteEls.forEach((n, i) => n.classList.toggle('is-open', i === state.activeNoteIndex));
-  rowEls.forEach(r => r.classList.remove('is-group-active', 'is-group-playing'));
+  rowEls.forEach(r => r.classList.remove('is-group-active', 'is-group-playing', 'is-group-selected'));
   rowsInSnippet(state.activeNoteIndex).forEach(r => r.classList.add('is-group-active'));
+
+  // A passage the reader picked deliberately reads differently from one
+  // playback happened to open: they chose it, so it stays unmistakable
+  // for as long as they are reading its note.
+  if (state.pinnedNoteIndex !== null) {
+    rowsInSnippet(state.pinnedNoteIndex).forEach(r => r.classList.add('is-group-selected'));
+  }
 
   // Distinct from the open note's passage: a note stays open after
   // playback has left the lines it covers, so marking only that would

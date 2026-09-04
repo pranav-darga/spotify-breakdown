@@ -484,8 +484,15 @@ function mountLyricPlayer(el, opts = {}) {
     // rather than just the one being sung. Otherwise a two-line passage
     // shows a note next to a single underlined line, which misstates
     // which words the note is about.
-    rowEls.forEach(row => row.classList.remove('is-group-active', 'is-group-playing'));
+    rowEls.forEach(row =>
+      row.classList.remove('is-group-active', 'is-group-playing', 'is-group-selected'));
     rowsInSnippet(activeNoteIndex).forEach(row => row.classList.add('is-group-active'));
+
+    // A passage the reader picked deliberately reads differently from one
+    // playback happened to open.
+    if (pinnedNoteIndex !== null) {
+      rowsInSnippet(pinnedNoteIndex).forEach(row => row.classList.add('is-group-selected'));
+    }
 
     // Distinct from the open note's passage: a note stays open after
     // playback has left the lines it covers, so marking only that would

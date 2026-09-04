@@ -310,14 +310,17 @@ body {
   text-decoration-style: dotted;
   text-decoration-color: rgb(255 255 255 / 0.18);
   text-underline-offset: 6px;
-  transition: text-decoration-color 200ms ease-out;
+  /* Repeats the base transitions: this is a shorthand, so listing only
+     the underline here silently dropped the opacity easing that every
+     other line has, making annotated lines snap between dim levels. */
+  transition: color 340ms ease-out, opacity 420ms ease-out,
+              text-decoration-color 200ms ease-out;
 }
 
 /* Brightening is applied per passage, not per line. Three tiers, so the
    underline means something different at each: faint = this line carries
    context; medium = the passage the open note describes; bright = the
    passage being sung right now. */
-.lp__row.is-group-hover .lp__line,
 .lp__row.is-group-active .lp__line,
 .lp__row.is-annotated.is-current .lp__line {
   text-decoration-color: rgb(255 255 255 / 0.45);
@@ -326,6 +329,24 @@ body {
 .lp__row.is-group-playing .lp__line {
   text-decoration-color: rgb(255 255 255 / 0.85);
   text-decoration-thickness: 2px;
+}
+
+/* Recolouring an underline is not enough feedback on a line sitting at
+   0.4 opacity, so hover and selection lift the whole passage out of the
+   distance dim too. */
+.lp__row.is-group-hover .lp__line {
+  opacity: 1;
+  text-decoration-color: rgb(255 255 255 / 0.75);
+  text-decoration-thickness: 2px;
+}
+
+/* Chosen deliberately, so it is the strongest state here. */
+.lp__row.is-group-selected .lp__line {
+  opacity: 1;
+  text-decoration-color: #fff;
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
+  text-shadow: 0 0 20px rgb(255 255 255 / 0.4);
 }
 
 /* ── Context notes ─────────────────────────────────────────────────── */
