@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <title>Breakdown</title>
+  <circle cx="32" cy="32" r="32" fill="#4F46E5"/>
+  <g transform="rotate(90 32 32)" fill="none" stroke="#000000" stroke-linecap="round">
+    <path d="M10.24 24.31 A43 43 0 0 1 53.76 24.31" stroke-width="5.5" stroke-dasharray="8.877 9.5"/>
+    <path d="M13.04 35.1 A39.1 39.1 0 0 1 50.96 35.1" stroke-width="5.5"/>
+    <path d="M16.01 45.59 A33.3 33.3 0 0 1 47.99 45.59" stroke-width="5.3"/>
+  </g>
+</svg>
