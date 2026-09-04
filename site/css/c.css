@@ -313,9 +313,12 @@ body {
   transition: text-decoration-color 200ms ease-out;
 }
 
-.lp__row.is-annotated:hover .lp__line,
+/* Brightening is applied per passage, not per line: hovering, focusing,
+   or opening a note lights every line that note covers. */
+.lp__row.is-group-hover .lp__line,
+.lp__row.is-group-active .lp__line,
 .lp__row.is-annotated.is-current .lp__line {
-  text-decoration-color: rgb(255 255 255 / 0.55);
+  text-decoration-color: rgb(255 255 255 / 0.6);
 }
 
 /* ── Context notes ─────────────────────────────────────────────────── */
@@ -532,35 +535,48 @@ body {
 
 .lp__summary.is-open .lp__summary-chevron { transform: translateY(1px) rotate(-135deg); }
 
-.lp__summary-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 320ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 240ms ease-out;
-  opacity: 0;
+/* Simple show/hide with an entrance, rather than animating the panel's
+   height. The 0fr-to-1fr grid trick collapsed the card to zero here: it
+   needs min-height: 0 on the item to animate, and that same declaration
+   lets the item contribute nothing to the row, so the row sized itself
+   from the card's margin alone. Not worth the fragility for a reveal. */
+.lp__summary-panel { display: none; }
+
+.lp__summary.is-open .lp__summary-panel { display: block; }
+
+.lp__summary.is-open .lp__summary-card {
+  animation: summary-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.lp__summary.is-open .lp__summary-panel { grid-template-rows: 1fr; opacity: 1; }
+@keyframes summary-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
 
-/* Presented as a shareable-looking card, after the Spotify lyric cards:
-   track and artist stacked at the top, then the text set large and bold.
-   No artwork and no third-party marks. */
+/* A full-width band across the foot of the player rather than a card in
+   the lyric column: track and artist anchor the left, the text runs
+   beside them and is capped at a readable measure so the extra width
+   becomes breathing room instead of an unreadably long line. */
 .lp__summary-card {
-  overflow: hidden;
-  min-height: 0;
-  max-width: 34rem;
+  margin-top: var(--s-3);
+  padding: var(--s-6);
   border-radius: 18px;
   background: rgb(0 0 0 / 0.3);
   backdrop-filter: blur(16px);
-  padding: 0 var(--s-6);
-  transition: padding 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.lp__summary.is-open .lp__summary-card {
-  padding: var(--s-6);
-  margin-top: var(--s-3);
+.lp__summary-inner {
+  display: grid;
+  gap: var(--s-4);
 }
 
-.lp__summary-track { margin-bottom: var(--s-4); }
+@media (min-width: 780px) {
+  .lp__summary-inner {
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: start;
+  }
+}
 
 .lp__summary-name {
   color: #fff;
@@ -578,8 +594,9 @@ body {
   color: #fff;
   font-size: 1.0625rem;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.42;
   letter-spacing: -0.017em;
+  max-width: 68ch;
   text-wrap: pretty;
 }
 

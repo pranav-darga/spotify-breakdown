@@ -183,11 +183,13 @@ function mountLyricPlayer(el, opts = {}) {
                </button>
                <div class="lp__summary-panel" id="${uid}-summary">
                  <div class="lp__summary-card">
-                   <div class="lp__summary-track">
-                     <p class="lp__summary-name">${escapeHtml(track.title)}</p>
-                     <p class="lp__summary-by">${escapeHtml(track.artist)}</p>
+                   <div class="lp__summary-inner">
+                     <div class="lp__summary-track">
+                       <p class="lp__summary-name">${escapeHtml(track.title)}</p>
+                       <p class="lp__summary-by">${escapeHtml(track.artist)}</p>
+                     </div>
+                     <p class="lp__summary-body">${escapeHtml(track.summary)}</p>
                    </div>
-                   <p class="lp__summary-body">${escapeHtml(track.summary)}</p>
                  </div>
                </div>
              </div>`
@@ -235,35 +237,19 @@ function mountLyricPlayer(el, opts = {}) {
   // covers, measured from the rendered rows. It is a child of the scroll
   // container, so it travels with the lines it belongs to.
 
-  const NOTE_GAP = 12;
-
+  // Every note sits at the exact vertical midpoint of the range it
+  // covers, so opening one always puts it directly beside the middle of
+  // its lines. No collision handling is needed any more: exactly one note
+  // is ever open, and the rest are invisible and inert, so nothing can
+  // collide with it.
   function placeNotes() {
-    let previousBottom = -Infinity;
-
-    // Snippets are in ascending line order, so one pass down the list is
-    // enough to resolve collisions.
     track.snippets.forEach((s, i) => {
       const firstRow = rowEls[s.startLine];
       const lastRow = rowEls[s.endLine];
       const noteEl = noteEls[i];
       if (!firstRow || !lastRow || !noteEl) return;
-
-      const height = noteEl.offsetHeight;
-      if (!height) return; // below the breakpoint notes are display:none
-
-      let centre = (firstRow.offsetTop + lastRow.offsetTop + lastRow.offsetHeight) / 2;
-
-      // Consecutive ranges can sit closer together than the notes are
-      // tall — two adjacent couplets put their midpoints ~2 lines apart
-      // while the plates need ~2.5 lines. Push the later note down just
-      // enough to clear the previous one; being slightly off its midpoint
-      // reads far better than overlapping text.
-      if (centre - height / 2 < previousBottom + NOTE_GAP) {
-        centre = previousBottom + NOTE_GAP + height / 2;
-      }
-
-      noteEl.style.top = `${centre}px`;
-      previousBottom = centre + height / 2;
+      noteEl.style.top =
+        `${(firstRow.offsetTop + lastRow.offsetTop + lastRow.offsetHeight) / 2}px`;
     });
   }
 
@@ -374,6 +360,16 @@ function mountLyricPlayer(el, opts = {}) {
     lineEl.setAttribute('role', 'button');
     lineEl.setAttribute('aria-label', `${track.lines[i].text} — show the note for this passage`);
     bindSelect(lineEl, snippetIndex);
+
+    // Hovering or focusing any line in a passage lights the whole
+    // passage, so it is obvious how many lines the note covers before
+    // committing to a click.
+    const markGroup = on => rowsInSnippet(snippetIndex)
+      .forEach(r => r.classList.toggle('is-group-hover', on));
+    lineEl.addEventListener('mouseenter', () => markGroup(true));
+    lineEl.addEventListener('mouseleave', () => markGroup(false));
+    lineEl.addEventListener('focus', () => markGroup(true));
+    lineEl.addEventListener('blur', () => markGroup(false));
   });
 
   // ── Summary ──────────────────────────────────────────────────────────
@@ -448,9 +444,24 @@ function mountLyricPlayer(el, opts = {}) {
     return found;
   }
 
+  /** Rows covered by a snippet, so a whole passage can be marked at once. */
+  function rowsInSnippet(snippetIndex) {
+    const s = track.snippets[snippetIndex];
+    if (!s) return [];
+    return rowEls.slice(s.startLine, s.endLine + 1);
+  }
+
   function applyNoteState() {
     activeNoteIndex = resolveOpenNote();
     noteEls.forEach((node, i) => node.classList.toggle('is-open', i === activeNoteIndex));
+
+    // A note can belong to several lines, so the whole group is marked
+    // rather than just the one being sung. Otherwise a two-line passage
+    // shows a note next to a single underlined line, which misstates
+    // which words the note is about.
+    rowEls.forEach(row => row.classList.remove('is-group-active'));
+    rowsInSnippet(activeNoteIndex).forEach(row => row.classList.add('is-group-active'));
+
     updateIdle();
   }
 
