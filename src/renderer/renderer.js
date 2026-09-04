@@ -1,20 +1,24 @@
 // Phase 1: plain lyrics rendering, feature-parity with the old terminal CLI.
-// Auto-scroll here is a naive scrollIntoView — replaced by the full
+// Phase 2: AI song summary, top + bottom.
+// Phase 3: per-line context snippets — hover/click markers + popover (this file).
+// Auto-scroll here is still a naive scrollIntoView — replaced by the full
 // auto-follow/manual-override state machine in Phase 4 (scrollController.js).
-// Summary/snippet UI wiring lands in Phase 2/3; the DOM containers already
-// exist so those phases only need to touch this file, not index.html.
 
 const state = {
   lines: null,
   currentLineIndex: -1,
   hasLyrics: false,
+  snippets: [], // [{ startLine, endLine, note }]
+  pinnedLineIndex: null, // set by click; hover is ignored while a line is pinned
 };
 
 const els = {
   trackName: document.getElementById('track-name'),
   trackArtist: document.getElementById('track-artist'),
   progress: document.getElementById('progress'),
+  lyricsContainer: document.getElementById('lyrics-container'),
   lyricsLines: document.getElementById('lyrics-lines'),
+  snippetPopover: document.getElementById('snippet-popover'),
   summaryTop: document.getElementById('summary-top'),
   summaryBottom: document.getElementById('summary-bottom'),
   statusMessage: document.getElementById('status-message'),
@@ -50,6 +54,7 @@ function renderLines() {
     els.lyricsLines.appendChild(div);
   }
   applyCurrentLineStyles();
+  applySnippetMarkers();
 }
 
 function applyCurrentLineStyles() {
@@ -63,10 +68,95 @@ function applyCurrentLineStyles() {
   if (current) current.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
+// ── Context snippets (hover/click markers + popover) ──────────────────────
+
+function findSnippetForLine(index) {
+  return state.snippets.find(s => index >= s.startLine && index <= s.endLine) || null;
+}
+
+function applySnippetMarkers() {
+  for (const el of els.lyricsLines.children) {
+    const i = Number(el.dataset.index);
+    el.classList.toggle('has-snippet', !!findSnippetForLine(i));
+  }
+}
+
+function hidePopover() {
+  els.snippetPopover.classList.add('hidden');
+}
+
+function positionPopover(lineEl) {
+  const containerRect = els.lyricsContainer.getBoundingClientRect();
+  const lineRect = lineEl.getBoundingClientRect();
+  const popoverHeight = els.snippetPopover.offsetHeight;
+  const spaceBelow = containerRect.bottom - lineRect.bottom;
+
+  let top;
+  if (spaceBelow < popoverHeight + 16) {
+    // Not enough room below the line inside the visible viewport — flip above it.
+    top = lineRect.top - containerRect.top + els.lyricsContainer.scrollTop - popoverHeight - 8;
+  } else {
+    top = lineRect.bottom - containerRect.top + els.lyricsContainer.scrollTop + 8;
+  }
+  els.snippetPopover.style.top = Math.max(4, top) + 'px';
+}
+
+function showPopoverForLine(lineEl) {
+  const snippet = findSnippetForLine(Number(lineEl.dataset.index));
+  if (!snippet) return;
+  els.snippetPopover.textContent = snippet.note;
+  els.snippetPopover.classList.remove('hidden');
+  positionPopover(lineEl);
+}
+
+function pinLine(lineEl) {
+  state.pinnedLineIndex = Number(lineEl.dataset.index);
+  for (const el of els.lyricsLines.children) {
+    el.classList.toggle('pinned', Number(el.dataset.index) === state.pinnedLineIndex);
+  }
+  showPopoverForLine(lineEl);
+}
+
+function unpin() {
+  state.pinnedLineIndex = null;
+  for (const el of els.lyricsLines.children) el.classList.remove('pinned');
+  hidePopover();
+}
+
+els.lyricsLines.addEventListener('mouseover', (e) => {
+  if (state.pinnedLineIndex !== null) return;
+  const lineEl = e.target.closest('.line.has-snippet');
+  if (lineEl) showPopoverForLine(lineEl);
+});
+
+els.lyricsLines.addEventListener('mouseout', (e) => {
+  if (state.pinnedLineIndex !== null) return;
+  const lineEl = e.target.closest('.line.has-snippet');
+  if (lineEl) hidePopover();
+});
+
+els.lyricsLines.addEventListener('click', (e) => {
+  const lineEl = e.target.closest('.line.has-snippet');
+  if (!lineEl) return;
+  if (state.pinnedLineIndex === Number(lineEl.dataset.index)) unpin();
+  else pinLine(lineEl);
+});
+
+// Clicking anywhere outside a marked line dismisses a pinned popover.
+document.addEventListener('click', (e) => {
+  if (state.pinnedLineIndex === null) return;
+  if (e.target.closest('.line.has-snippet')) return;
+  unpin();
+});
+
+// ── Track / playback events ────────────────────────────────────────────────
+
 window.lyricsApi.onTrackChanged((data) => {
   state.lines = data.lines;
   state.hasLyrics = data.hasLyrics;
   state.currentLineIndex = -1;
+  state.snippets = [];
+  unpin();
 
   els.trackName.textContent = data.trackName;
   els.trackArtist.textContent = data.artist;
@@ -94,6 +184,8 @@ window.lyricsApi.onNothingPlaying(() => {
   state.lines = null;
   state.hasLyrics = false;
   state.currentLineIndex = -1;
+  state.snippets = [];
+  unpin();
 
   els.trackName.textContent = 'Nothing playing';
   els.trackArtist.textContent = '';
@@ -103,6 +195,8 @@ window.lyricsApi.onNothingPlaying(() => {
   els.summaryBottom.classList.add('hidden');
   showStatus('Nothing is currently playing on Spotify. Start a song and this will update automatically.');
 });
+
+// ── AI summary + snippets ──────────────────────────────────────────────────
 
 function renderSummary(el, data) {
   if (data.status === 'pending') {
@@ -123,10 +217,15 @@ window.lyricsApi.onSummaryUpdate((data) => {
   renderSummary(els.summaryBottom, data);
 });
 
-window.lyricsApi.onSnippetsUpdate((_data) => {
-  // Wired up to the UI (hover/click markers) in Phase 3 — the main
-  // process already emits this event, nothing to consume yet.
+window.lyricsApi.onSnippetsUpdate((data) => {
+  state.snippets = data.status === 'ready' ? data.ranges : [];
+  applySnippetMarkers();
+  // If the line that was pinned no longer has a snippet (e.g. snippets
+  // just got cleared for a new track), drop the pin.
+  if (state.pinnedLineIndex !== null && !findSnippetForLine(state.pinnedLineIndex)) unpin();
 });
+
+// ── Auth overlay ────────────────────────────────────────────────────────────
 
 window.lyricsApi.onAuthPromptShow(() => {
   els.authError.classList.add('hidden');
