@@ -182,7 +182,13 @@ function mountLyricPlayer(el, opts = {}) {
                  <span class="lp__summary-chevron" aria-hidden="true"></span>
                </button>
                <div class="lp__summary-panel" id="${uid}-summary">
-                 <p class="lp__summary-body">${escapeHtml(track.summary)}</p>
+                 <div class="lp__summary-card">
+                   <div class="lp__summary-track">
+                     <p class="lp__summary-name">${escapeHtml(track.title)}</p>
+                     <p class="lp__summary-by">${escapeHtml(track.artist)}</p>
+                   </div>
+                   <p class="lp__summary-body">${escapeHtml(track.summary)}</p>
+                 </div>
                </div>
              </div>`
           : ''
@@ -219,6 +225,10 @@ function mountLyricPlayer(el, opts = {}) {
   // Index of the one note currently open, or -1 before the song has
   // reached any annotated passage.
   let activeNoteIndex = -1;
+  // Set when the reader selects a passage themselves. It overrides the
+  // playback-driven choice so an earlier note can be revisited while the
+  // song carries on, and is cleared by resuming auto-scroll.
+  let pinnedNoteIndex = null;
 
   // ── Note placement ───────────────────────────────────────────────────
   // Each note is parked at the vertical midpoint of the whole range it
@@ -278,15 +288,42 @@ function mountLyricPlayer(el, opts = {}) {
     if (resumeBtn) resumeBtn.hidden = next;
   }
 
+  // Where a smooth scroll is heading, while it is still travelling.
+  // Anything asking "is this on screen?" during that window has to use
+  // the destination: scrollTop still reads the old position for the whole
+  // animation, which would otherwise flash the related-songs panel every
+  // time a note is being scrolled into view.
+  let pendingScrollTop = null;
+  let pendingScrollTimer = null;
+
+  function clearPendingScroll() {
+    pendingScrollTop = null;
+    if (pendingScrollTimer) {
+      clearTimeout(pendingScrollTimer);
+      pendingScrollTimer = null;
+    }
+  }
+
   function scrollToRow(row) {
     if (!row) return;
+    const target = row.offsetTop - linesEl.clientHeight / 2 + row.offsetHeight / 2;
+    pendingScrollTop = target;
+    if (pendingScrollTimer) clearTimeout(pendingScrollTimer);
+    pendingScrollTimer = setTimeout(clearPendingScroll, 700);
     linesEl.scrollTo({
-      top: row.offsetTop - linesEl.clientHeight / 2 + row.offsetHeight / 2,
+      top: target,
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
     });
   }
 
-  const breakFollow = () => setAutoFollow(false);
+  linesEl.addEventListener('scrollend', clearPendingScroll);
+
+  const breakFollow = () => {
+    // The reader's own position wins immediately over any scroll we had
+    // in flight.
+    clearPendingScroll();
+    setAutoFollow(false);
+  };
   linesEl.addEventListener('wheel', breakFollow, { passive: true });
   linesEl.addEventListener('touchmove', breakFollow, { passive: true });
   linesEl.addEventListener('pointerdown', breakFollow); // scrollbar drags
@@ -298,41 +335,45 @@ function mountLyricPlayer(el, opts = {}) {
 
   if (resumeBtn) {
     resumeBtn.addEventListener('click', () => {
+      // Resuming hands control back to playback, so any note the reader
+      // picked is released along with the scroll lock.
+      pinnedNoteIndex = null;
       setAutoFollow(true);
+      applyNoteState();
       scrollToRow(rowEls[idx]);
     });
   }
 
-  // Selecting a note, or a line that has one, holds the lyrics where they
-  // are so the note can be read without the song scrolling it away. The
-  // resume control is what gives the reader their place back.
-  function holdHere() {
+  // Selecting a passage opens its note and holds the lyrics where they
+  // are, so a note from earlier in the song can be read while playback
+  // carries on. The resume control is what gives the reader their place
+  // back. `null` means "hold here but let playback pick the note".
+  function selectNote(noteIndex) {
+    pinnedNoteIndex = noteIndex;
     setAutoFollow(false);
+    applyNoteState();
   }
 
-  noteEls.forEach(node => {
-    node.addEventListener('click', holdHere);
+  function bindSelect(node, noteIndex) {
+    node.addEventListener('click', () => selectNote(noteIndex));
     node.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        holdHere();
+        selectNote(noteIndex);
       }
     });
-  });
+  }
+
+  noteEls.forEach((node, i) => bindSelect(node, i));
 
   rowEls.forEach((row, i) => {
-    if (!inSnippetRange(track, i)) return;
+    const snippetIndex = track.snippets.findIndex(s => i >= s.startLine && i <= s.endLine);
+    if (snippetIndex === -1) return;
     const lineEl = row.querySelector('.lp__line');
     lineEl.tabIndex = 0;
     lineEl.setAttribute('role', 'button');
-    lineEl.setAttribute('aria-label', `${track.lines[i].text} — hold the lyrics here to read its note`);
-    lineEl.addEventListener('click', holdHere);
-    lineEl.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        holdHere();
-      }
-    });
+    lineEl.setAttribute('aria-label', `${track.lines[i].text} — show the note for this passage`);
+    bindSelect(lineEl, snippetIndex);
   });
 
   // ── Summary ──────────────────────────────────────────────────────────
@@ -365,28 +406,52 @@ function mountLyricPlayer(el, opts = {}) {
   function noteInFrame(noteEl) {
     const height = noteEl.offsetHeight;
     if (!height) return false;
+    // Measure against where the scroller is going, not where it still is.
+    const viewTop = pendingScrollTop !== null ? pendingScrollTop : linesEl.scrollTop;
     // `top` holds the note's centre; it is drawn with translateY(-50%).
     const top = noteEl.offsetTop - height / 2;
-    return top + height > linesEl.scrollTop
-      && top < linesEl.scrollTop + linesEl.clientHeight;
+    return top + height > viewTop && top < viewTop + linesEl.clientHeight;
   }
 
   // "Other songs like this" is strictly an alternative to a note, never a
-  // companion: it fills the column before the song reaches its first
-  // annotated passage, and again once the final note has scrolled out of
-  // frame. In the gaps between notes the previous note is still open, so
-  // the column is already spoken for.
+  // companion. It fills the column whenever no note is actually on screen
+  // and nothing is about to put one there: before the first passage, once
+  // the closing note has scrolled away, and while playback is paused with
+  // the open note out of view. In the gaps between notes the previous
+  // note is still open and on screen, so the column is spoken for.
   function updateIdle() {
     if (!idleEl) return;
+    const openNote = activeNoteIndex >= 0 ? noteEls[activeNoteIndex] : null;
+
     let show;
-    if (activeNoteIndex === -1) {
-      show = true;
-    } else if (activeNoteIndex === noteEls.length - 1) {
-      show = !noteInFrame(noteEls[activeNoteIndex]);
+    if (!openNote) {
+      show = true; // nothing reached yet
+    } else if (noteInFrame(openNote)) {
+      show = false; // a note is visibly occupying the column
     } else {
-      show = false;
+      // Open but scrolled out of frame. Fill the column if this is the
+      // last note of the song, or if playback is paused and so nothing
+      // will scroll a note back into view on its own.
+      show = activeNoteIndex === noteEls.length - 1 || !playing;
     }
+
     idleEl.classList.toggle('is-visible', show);
+  }
+
+  /** Which note should be open: the reader's choice, else playback's. */
+  function resolveOpenNote() {
+    if (pinnedNoteIndex !== null) return pinnedNoteIndex;
+    let found = -1;
+    track.snippets.forEach((s, i) => {
+      if (idx >= s.startLine) found = i;
+    });
+    return found;
+  }
+
+  function applyNoteState() {
+    activeNoteIndex = resolveOpenNote();
+    noteEls.forEach((node, i) => node.classList.toggle('is-open', i === activeNoteIndex));
+    updateIdle();
   }
 
   // Scrolling changes what is in frame, so the last-note case has to be
@@ -410,16 +475,11 @@ function mountLyricPlayer(el, opts = {}) {
       row.querySelector('.lp__line').style.setProperty('--lp-dim', String(dim));
     });
 
-    // Exactly one note is open: the most recent passage the song has
-    // reached. It stays open, travelling with its lines and leaving the
-    // frame by scrolling, until the next passage opens and closes it.
-    activeNoteIndex = -1;
-    track.snippets.forEach((s, i) => {
-      if (idx >= s.startLine) activeNoteIndex = i;
-    });
-    noteEls.forEach((node, i) => node.classList.toggle('is-open', i === activeNoteIndex));
-
-    updateIdle();
+    // Exactly one note is open: the reader's selection if they made one,
+    // otherwise the most recent passage the song has reached. It stays
+    // open, travelling with its lines and leaving the frame by scrolling,
+    // until the next passage opens and closes it.
+    applyNoteState();
 
     if (autoFollow) scrollToRow(rowEls[idx]);
 
@@ -462,6 +522,9 @@ function mountLyricPlayer(el, opts = {}) {
       playBtn.classList.toggle('is-paused', !playing);
       playBtn.setAttribute('aria-label', playing ? 'Pause demo' : 'Play demo');
     }
+    // Pausing can leave the column empty with nothing coming to fill it,
+    // which is one of the cases the related-songs panel covers.
+    updateIdle();
   }
 
   if (playBtn) playBtn.addEventListener('click', () => setPlaying(!playing));

@@ -340,8 +340,11 @@ body {
     background: rgb(0 0 0 / 0.28);
     backdrop-filter: blur(14px);
     cursor: pointer;
-    /* Opens in place once the song reaches its passage. */
+    /* Opens in place once the song reaches its passage. Closed notes are
+       inert as well as invisible — an unseen click target is worse than
+       no target at all. */
     opacity: 0;
+    pointer-events: none;
     transform: translateY(-50%) translateX(0.75rem);
     transition: opacity 420ms ease-out, transform 420ms ease-out,
                 background-color 200ms ease-out;
@@ -349,6 +352,7 @@ body {
 
   .lp__note.is-open {
     opacity: 1;
+    pointer-events: auto;
     transform: translateY(-50%) translateX(0);
   }
 
@@ -537,15 +541,47 @@ body {
 
 .lp__summary.is-open .lp__summary-panel { grid-template-rows: 1fr; opacity: 1; }
 
-.lp__summary-body {
+/* Presented as a shareable-looking card, after the Spotify lyric cards:
+   track and artist stacked at the top, then the text set large and bold.
+   No artwork and no third-party marks. */
+.lp__summary-card {
   overflow: hidden;
-  color: rgb(255 255 255 / 0.82);
-  font-size: var(--t-sm);
-  line-height: 1.65;
-  max-width: 62ch;
+  min-height: 0;
+  max-width: 34rem;
+  border-radius: 18px;
+  background: rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(16px);
+  padding: 0 var(--s-6);
+  transition: padding 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.lp__summary.is-open .lp__summary-body { margin-top: var(--s-3); }
+.lp__summary.is-open .lp__summary-card {
+  padding: var(--s-6);
+  margin-top: var(--s-3);
+}
+
+.lp__summary-track { margin-bottom: var(--s-4); }
+
+.lp__summary-name {
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.lp__summary-by {
+  color: rgb(255 255 255 / 0.6);
+  font-size: var(--t-sm);
+}
+
+.lp__summary-body {
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.017em;
+  text-wrap: pretty;
+}
 
 /* ── Transport ─────────────────────────────────────────────────────── */
 
