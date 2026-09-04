@@ -144,7 +144,16 @@ class PollingService {
       // now runs its own clock between polls: recomputing the line only
       // once a second left the highlight up to a full second behind,
       // which is a whole line on a fast track.
-      const correctedProgressMs = Math.min(progressMs + latencyMs, durationMs);
+      // The latency correction only means anything while the song is
+      // moving: it accounts for the position having advanced during the
+      // round trip. Paused, the position does not advance, so adding half
+      // a round trip is pure noise — and since the round trip varies from
+      // poll to poll it was enough noise to flip the current line back and
+      // forth across a nearby boundary, scrolling a paused window up and
+      // down once a second.
+      const correctedProgressMs = data.is_playing
+        ? Math.min(progressMs + latencyMs, durationMs)
+        : progressMs;
       const currentLineIndex = this.lines ? getCurrentLineIndex(this.lines, correctedProgressMs) : -1;
       this.send('progress-tick', {
         trackId,
