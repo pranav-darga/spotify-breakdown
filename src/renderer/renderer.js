@@ -413,6 +413,24 @@ function applyNoteState() {
   updateRelated();
 }
 
+// The summary opens itself once the song has cleared its last annotated
+// passage: from that point there are no more notes to show, so the
+// column is free and the summary is the useful thing to put there.
+// Waiting for the final line meant it appeared only as the song ended.
+function shouldAutoOpenSummary() {
+  if (state.summaryStatus !== 'ready' || state.summaryOpen) return false;
+  if (!state.autoFollow) return false;
+
+  if (state.snippets.length) {
+    const lastAnnotated = Math.max(...state.snippets.map(s => s.endLine));
+    return state.currentLineIndex > lastAnnotated;
+  }
+  // Nothing annotated at all: fall back to the end of the song, rather
+  // than opening on the first line because "past the last note" is
+  // vacuously true.
+  return state.currentLineIndex === rowEls.length - 1;
+}
+
 function selectNote(noteIndex) {
   state.pinnedNoteIndex = noteIndex;
   setAutoFollow(false);
@@ -580,9 +598,7 @@ function tickFrame() {
       applyLineStyles();
       applyNoteState();
       if (state.autoFollow) scrollToRow(rowEls[idx]);
-      if (idx === rowEls.length - 1 && !state.summaryOpen && state.summaryStatus === 'ready') {
-        setSummary(true, true);
-      }
+      if (shouldAutoOpenSummary()) setSummary(true, true);
     }
   }
 

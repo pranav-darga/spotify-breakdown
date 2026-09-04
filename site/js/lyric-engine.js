@@ -535,8 +535,16 @@ function mountLyricPlayer(el, opts = {}) {
 
     if (autoFollow) scrollToRow(rowEls[idx]);
 
-    if (summaryEl && idx === rowEls.length - 1 && !summaryOpen) {
-      setSummary(true, true);
+    // Opens once the song has cleared its last annotated passage: from
+    // there on no more notes are coming, so the column is free.
+    if (summaryEl && !summaryOpen && autoFollow) {
+      const lastAnnotated = track.snippets.length
+        ? Math.max(...track.snippets.map(s => s.endLine))
+        : null;
+      const past = lastAnnotated === null
+        ? idx === rowEls.length - 1
+        : idx > lastAnnotated;
+      if (past) setSummary(true, true);
     }
   }
 

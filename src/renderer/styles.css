@@ -522,11 +522,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   line-height: 1.4;
 }
 
+/* Flows into columns instead of stopping at a measure cap and leaving
+   the rest of the band empty. Column-width rather than a column count,
+   so a narrow window gets one column and a wide one gets two, and the
+   line length stays readable either way. */
 .lp__summary-body {
   color: rgb(255 255 255 / 0.88);
   font-size: var(--t-xs);
   line-height: 1.55;
-  max-width: 74ch;
+  column-width: 38ch;
+  column-gap: var(--s-6);
   text-wrap: pretty;
 }
 
