@@ -71,14 +71,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
   -webkit-app-region: drag;
 }
 
+/* The gradient is the fallback for a track with no artwork; real cover
+   art is layered over it via background-image. */
 .lp__art {
   width: 40px;
   height: 40px;
   border-radius: 8px;
   flex-shrink: 0;
-  background:
+  background-color: #171335;
+  background-image:
     radial-gradient(120% 120% at 25% 12%, #2aa06d 0%, transparent 58%),
     linear-gradient(155deg, #123227 0%, #171335 55%, #3a1f18 100%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
 }
 
@@ -319,13 +325,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   height: 30px;
   flex-shrink: 0;
   border-radius: 5px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
 }
 
-.lp__related-item:nth-child(1) .lp__related-art { background: linear-gradient(145deg, #2b6f52, #14324a); }
-.lp__related-item:nth-child(2) .lp__related-art { background: linear-gradient(145deg, #4a3a7a, #1d1630); }
-.lp__related-item:nth-child(3) .lp__related-art { background: linear-gradient(145deg, #9c5636, #3a1d1a); }
-.lp__related-item:nth-child(4) .lp__related-art { background: linear-gradient(145deg, #37607a, #16222e); }
+/* Per-row fallback colours, so a list missing artwork still reads as
+   four distinct records. Suppressed once real art loads. */
+.lp__related-item:nth-child(1) .lp__related-art { background-image: linear-gradient(145deg, #2b6f52, #14324a); }
+.lp__related-item:nth-child(2) .lp__related-art { background-image: linear-gradient(145deg, #4a3a7a, #1d1630); }
+.lp__related-item:nth-child(3) .lp__related-art { background-image: linear-gradient(145deg, #9c5636, #3a1d1a); }
+.lp__related-item:nth-child(4) .lp__related-art { background-image: linear-gradient(145deg, #37607a, #16222e); }
 
 .lp__related-text { min-width: 0; display: grid; }
 

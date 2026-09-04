@@ -1,5 +1,5 @@
 const { getAccessToken, loadTokens, refreshAccessToken, saveTokens, authenticate } = require('../shared/auth.js');
-const { getCurrentlyPlaying, getRelatedTracks } = require('../shared/spotify.js');
+const { getCurrentlyPlaying, getRelatedTracks, pickImage } = require('../shared/spotify.js');
 const { fetchLyrics, parseLrc, getCurrentLineIndex } = require('../shared/lyrics.js');
 const { generateSongInsights, isLlmAvailable } = require('../shared/llm.js');
 const { hashLyrics, loadCachedInsights, saveCachedInsights } = require('../shared/cache.js');
@@ -133,6 +133,9 @@ class PollingService {
           albumId: track.album?.id || null,
           artistId: track.artists?.[0]?.id || null,
           artistName: track.artists?.[0]?.name || null,
+          // 300px covers the header at any sensible DPI without pulling
+          // the 640px master for a 40px thumbnail.
+          albumImage: pickImage(track.album?.images, 300),
         });
       }
 
@@ -179,10 +182,10 @@ class PollingService {
     return getCurrentlyPlaying(this.accessToken);
   }
 
-  async onTrackChanged({ trackId, trackName, artist, album, durationMs, albumId, artistId, artistName }) {
+  async onTrackChanged({ trackId, trackName, artist, album, durationMs, albumId, artistId, artistName, albumImage }) {
     // Best-effort listening suggestions, fired alongside lyrics. Failures
     // are swallowed: an empty list simply leaves the panel out.
-    getRelatedTracks(this.accessToken, { albumId, artistId, artistName, trackId })
+    getRelatedTracks(this.accessToken, { albumId, artistId, artistName, trackId, albumImage })
       .then(related => {
         if (this.currentTrackId !== trackId) return;
         this.send('related-update', { trackId, related });
@@ -199,6 +202,7 @@ class PollingService {
       trackName,
       artist,
       album,
+      albumImage,
       durationMs,
       hasLyrics: this.hasLyrics,
       lines: this.lines,

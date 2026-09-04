@@ -27,6 +27,7 @@ const els = {
   trackName: document.getElementById('track-name'),
   trackArtist: document.getElementById('track-artist'),
   statusMessage: document.getElementById('status-message'),
+  albumArt: document.getElementById('album-art'),
   stage: document.getElementById('stage'),
   linesEl: document.getElementById('lyrics-lines'),
   relatedPanel: document.getElementById('related-panel'),
@@ -87,6 +88,18 @@ function lineIndexAt(ms) {
     else break;
   }
   return idx;
+}
+
+// Artwork is painted over the placeholder gradient rather than
+// replacing it, so a track without art still shows something.
+function setArtwork(el, url) {
+  if (url) {
+    el.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`;
+    el.classList.add('has-art');
+  } else {
+    el.style.backgroundImage = '';
+    el.classList.remove('has-art');
+  }
 }
 
 function fmtTime(ms) {
@@ -433,6 +446,7 @@ window.lyricsApi.onTrackChanged(data => {
 
   els.trackName.textContent = data.trackName;
   els.trackArtist.textContent = data.artist;
+  setArtwork(els.albumArt, data.albumImage);
   els.summaryName.textContent = data.trackName;
   els.summaryBy.textContent = data.artist;
   els.summaryToggle.hidden = true;
@@ -472,6 +486,7 @@ window.lyricsApi.onNothingPlaying(() => {
   state.snippets = [];
   els.trackName.textContent = 'Nothing playing';
   els.trackArtist.textContent = '';
+  setArtwork(els.albumArt, null);
   els.progressTime.textContent = '0:00';
   els.progressFill.style.transform = 'scaleX(0)';
   els.linesEl.innerHTML = '';
@@ -517,6 +532,7 @@ window.lyricsApi.onRelatedUpdate(data => {
     const art = document.createElement('span');
     art.className = 'lp__related-art';
     art.setAttribute('aria-hidden', 'true');
+    setArtwork(art, item.image);
 
     const text = document.createElement('span');
     text.className = 'lp__related-text';
