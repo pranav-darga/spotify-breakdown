@@ -1,10 +1,9 @@
 /* Direction C — "Immersive"
-   Atmospheric. Closer to a full-screen now-playing view than a webpage:
-   minimal chrome, generous air, and a slow ambient bloom behind the
-   content. This is the direction that lets colour past Spotify green —
-   the glow carries teal, violet and amber, so the palette belongs to the
-   song rather than to the streaming service. Blooms stay low-opacity so
-   the near-black base keeps text well above contrast minimums. */
+   Atmospheric, built around a full-bleed colour wash of the kind both
+   Apple Music and Spotify pull from album artwork: heavy left-aligned
+   type, the line being sung at full white, everything else faded back to
+   translucent. Chrome is kept to almost nothing so the words carry the
+   surface. */
 
 :root {
   --bg: #070709;
@@ -33,7 +32,9 @@
 
   --t-display: clamp(2.5rem, 5.4vw, 4.5rem);
   --t-h2: clamp(1.7rem, 3vw, 2.6rem);
-  --t-lyric: clamp(1.3rem, 2.1vw, 1.85rem);
+  /* Smaller than a headline on purpose: more of the song on screen at
+     once, closer to how a phone lyrics view is read. */
+  --t-lyric: clamp(1.05rem, 1.45vw, 1.35rem);
   --t-body: 1.0625rem;
   --t-sm: 0.9375rem;
   --t-xs: 0.8125rem;
@@ -50,14 +51,15 @@ body {
   overflow-x: hidden;
 }
 
-/* Ambient bloom. Fixed, behind everything, drifting slowly. */
+/* Page-level bloom. Softer than before so the player, which now carries
+   its own colour, stays the brightest thing on the page. */
 .atmosphere {
   position: fixed;
   inset: -25vh -10vw;
   z-index: -1;
   pointer-events: none;
   filter: blur(90px);
-  opacity: 0.5;
+  opacity: 0.34;
 }
 
 .atmosphere span {
@@ -89,15 +91,9 @@ body {
   animation: drift-c 38s ease-in-out infinite alternate;
 }
 
-@keyframes drift-a {
-  to { transform: translate3d(6vw, 8vh, 0) scale(1.14); }
-}
-@keyframes drift-b {
-  to { transform: translate3d(-7vw, 10vh, 0) scale(1.1); }
-}
-@keyframes drift-c {
-  to { transform: translate3d(5vw, -7vh, 0) scale(0.9); }
-}
+@keyframes drift-a { to { transform: translate3d(6vw, 8vh, 0) scale(1.14); } }
+@keyframes drift-b { to { transform: translate3d(-7vw, 10vh, 0) scale(1.1); } }
+@keyframes drift-c { to { transform: translate3d(5vw, -7vh, 0) scale(0.9); } }
 
 .wrap {
   width: min(100% - 2.5rem, 1060px);
@@ -129,18 +125,12 @@ body {
   color: var(--ink-2);
 }
 
-.topbar__links a {
-  text-decoration: none;
-  transition: color 160ms ease-out;
-}
-
+.topbar__links a { text-decoration: none; transition: color 160ms ease-out; }
 .topbar__links a:hover { color: var(--ink); }
 
 /* ── Hero ──────────────────────────────────────────────────────────── */
 
 .hero {
-  /* No bottom padding: the stage follows immediately and carries its own
-     margin-top, so the two would otherwise compound into a dead gap. */
   padding-block: clamp(3rem, 9vw, 6rem) 0;
   text-align: center;
 }
@@ -185,11 +175,7 @@ body {
               background-color 200ms ease-out, border-color 200ms ease-out;
 }
 
-.btn--primary {
-  background: var(--ink);
-  color: #0a0a0c;
-}
-
+.btn--primary { background: var(--ink); color: #0a0a0c; }
 .btn--primary:hover { transform: translateY(-2px); }
 
 .btn--ghost {
@@ -197,129 +183,133 @@ body {
   color: var(--ink);
 }
 
-.btn--ghost:hover {
-  border-color: var(--ink);
-  transform: translateY(-2px);
-}
+.btn--ghost:hover { border-color: var(--ink); transform: translateY(-2px); }
 
-/* ── Player, floating rather than framed ───────────────────────────── */
+/* ── The player ────────────────────────────────────────────────────── */
 
-/* The stage runs wider than the reading column so the lyrics and their
-   context notes can sit side by side. */
 .stage-wrap {
-  width: min(100% - 2.5rem, 1240px);
+  width: min(100% - 2.5rem, 1180px);
   margin-inline: auto;
 }
 
+/* The colour wash. Layered blooms over a deep base, with a scrim on top
+   so white type clears contrast minimums wherever the blooms overlap. */
 .stage {
   margin-top: clamp(3rem, 7vw, 5.5rem);
-  padding: clamp(1.5rem, 4vw, 2.75rem);
-  border: 1px solid var(--hairline);
-  border-radius: 26px;
-  background: color-mix(in oklab, #0b0b0f 78%, transparent);
-  backdrop-filter: blur(24px);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: 28px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.18) 0%, rgb(0 0 0 / 0.34) 100%),
+    radial-gradient(120% 90% at 10% 6%, #1f7a5a 0%, transparent 55%),
+    radial-gradient(110% 90% at 90% 14%, #5b3fa8 0%, transparent 58%),
+    radial-gradient(130% 100% at 72% 96%, #b5533a 0%, transparent 62%),
+    linear-gradient(160deg, #141728 0%, #241a2e 55%, #17131d 100%);
+  box-shadow: 0 40px 90px -40px rgb(0 0 0 / 0.85);
   text-align: left;
 }
 
 .lp {
   display: grid;
-  gap: clamp(1.25rem, 2.5vw, 2rem);
+  gap: clamp(1rem, 2vw, 1.5rem);
 }
 
-/* Wraps the scroller so the resume control can pin to the visible
-   viewport instead of scrolling away with the lyrics. */
-.lp__stage {
-  position: relative;
-}
+/* ── Track header ──────────────────────────────────────────────────── */
 
 .lp__head {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  padding-bottom: var(--s-6);
-  border-bottom: 1px solid var(--hairline);
 }
 
 .lp__art {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
   flex-shrink: 0;
   background:
     radial-gradient(120% 120% at 25% 12%, #2aa06d 0%, transparent 58%),
     linear-gradient(155deg, #123227 0%, #171335 55%, #3a1f18 100%);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
 }
 
-.lp__title { font-size: var(--t-sm); font-weight: 600; }
-.lp__artist { color: var(--ink-3); font-size: var(--t-xs); }
+.lp__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+
+.lp__artist {
+  font-size: var(--t-sm);
+  color: rgb(255 255 255 / 0.62);
+}
 
 .lp__badge {
   margin-left: auto;
-  color: var(--ink-3);
+  color: rgb(255 255 255 / 0.5);
   font-size: 0.6875rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-/* Taller window so more of the song is readable at once. */
+/* ── Lyrics ────────────────────────────────────────────────────────── */
+
+.lp__stage { position: relative; }
+
+/* Height is viewport-driven, so a shorter window genuinely shows fewer
+   lines rather than shrinking the type. */
 .lp__lines {
-  height: clamp(26rem, 62vh, 38rem);
+  height: clamp(11rem, 54vh, 32rem);
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
-  /* Head and tail room so the first and last lines can still reach the
-     centre. Without it the closing line stays pinned against the faded
-     bottom edge, which is exactly where the song lands. */
-  padding-block: clamp(7rem, 22vh, 12rem);
+  gap: clamp(0.55rem, 1.1vh, 0.9rem);
+  padding-block: clamp(4rem, 16vh, 9rem);
 }
 
-/* Each row pairs a line with its own note, so the note travels with the
-   line it belongs to instead of sitting in a rail that cannot say which
-   line it refers to. */
 .lp__row {
   position: relative;
   opacity: var(--lp-dim, 1);
-  transition: opacity 380ms ease-out;
+  transition: opacity 420ms ease-out;
 }
 
-/* The lyric column is inset from the right so notes have somewhere to
-   live. Notes are absolutely positioned inside that reserved space, so a
-   four-line note never pushes the lyric lines apart — the row stays as
-   tall as its line. */
+/* Lyrics keep the left, notes get reserved space on the right. */
 @media (min-width: 900px) {
-  .lp__row { padding-right: 40%; }
+  .lp__row { padding-right: 38%; }
 }
 
+/* Heavy, tight, left-aligned: the line being sung is solid white and
+   everything else is the same size and weight, just faded back. Size is
+   never used to signal position — only opacity is. */
 .lp__line {
   font-size: var(--t-lyric);
-  font-weight: 500;
-  line-height: 1.42;
-  letter-spacing: -0.012em;
-  text-align: center;
-  transition: color 340ms ease-out, text-shadow 340ms ease-out;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.021em;
+  color: #fff;
+  text-align: left;
+  transition: color 340ms ease-out;
 }
 
-.lp__row.is-current .lp__line {
-  color: var(--live);
-  text-shadow: 0 0 26px color-mix(in oklab, var(--live) 45%, transparent);
-}
-
+/* Barely-there marker: the note appearing alongside is the real signal
+   that a line carries one, so this only needs to hint that the line can
+   be clicked. Anything stronger reads as noise at this size and weight. */
 .lp__row.is-annotated .lp__line {
   cursor: pointer;
   text-decoration: underline;
   text-decoration-style: dotted;
-  text-decoration-color: color-mix(in oklab, var(--ink-2) 45%, transparent);
+  text-decoration-color: rgb(255 255 255 / 0.18);
   text-underline-offset: 6px;
+  transition: text-decoration-color 200ms ease-out;
 }
 
-.lp__row.is-annotated:hover .lp__line {
-  text-decoration-color: var(--live);
+.lp__row.is-annotated:hover .lp__line,
+.lp__row.is-annotated.is-current .lp__line {
+  text-decoration-color: rgb(255 255 255 / 0.55);
 }
 
-/* Notes sit beside their own line and fade out as that line leaves the
-   focus zone, so commentary belongs to the passage being sung rather
-   than hanging around after it. Hidden entirely on narrow screens, where
-   there is no room for a second column. */
+/* ── Context notes ─────────────────────────────────────────────────── */
+
 .lp__note {
   display: none;
   opacity: var(--lp-note-dim, 0);
@@ -332,11 +322,13 @@ body {
     position: absolute;
     top: 50%;
     right: 0;
-    width: 36%;
-    padding-left: var(--s-6);
-    border-left: 1px solid color-mix(in oklab, var(--live) 35%, transparent);
-    /* Vertically centred on its own line, drifting in from the right as
-       it comes into focus and back out as the song moves on. */
+    width: 34%;
+    padding: var(--s-3) var(--s-4);
+    border-radius: 14px;
+    /* A translucent plate rather than a solid card: it has to sit on a
+       moving colour field and stay readable without becoming a box. */
+    background: rgb(0 0 0 / 0.28);
+    backdrop-filter: blur(14px);
     transform: translateY(-50%) translateX(calc((1 - var(--lp-note-dim, 0)) * 0.75rem));
     transition: opacity 500ms ease-out, transform 500ms ease-out;
   }
@@ -344,46 +336,42 @@ body {
 
 .lp__note-label {
   display: block;
-  margin-bottom: var(--s-2);
-  color: var(--live);
-  font-size: 0.6875rem;
+  margin-bottom: var(--s-1);
+  color: rgb(255 255 255 / 0.55);
+  font-size: 0.625rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .lp__note-body {
-  color: var(--ink-2);
-  font-size: 0.875rem;
-  line-height: 1.65;
+  color: rgb(255 255 255 / 0.88);
+  font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
 /* ── Resume auto-scroll ────────────────────────────────────────────── */
 
 .lp__resume {
   position: absolute;
-  left: 50%;
-  bottom: var(--s-6);
-  transform: translateX(-50%);
+  left: 0;
+  bottom: var(--s-4);
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  min-height: 44px;
-  padding: 0 var(--s-6);
-  border: 1px solid color-mix(in oklab, var(--live) 45%, transparent);
+  min-height: 40px;
+  padding: 0 var(--s-4);
+  border: none;
   border-radius: 999px;
-  background: color-mix(in oklab, #0d0d12 92%, transparent);
-  backdrop-filter: blur(12px);
-  color: var(--live);
-  font-size: var(--t-sm);
-  font-weight: 500;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  background: rgb(255 255 255 / 0.92);
+  color: #14121a;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
   transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.lp__resume:hover {
-  transform: translateX(-50%) translateY(-2px);
-}
+.lp__resume:hover { transform: translateY(-2px); }
 
 .lp__resume-arrow {
   width: 6px;
@@ -401,103 +389,90 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--s-3);
-  min-height: 44px;
-  padding: 0 var(--s-6);
-  border: 1px solid var(--hairline);
+  min-height: 40px;
+  padding: 0 var(--s-4);
+  border: none;
   border-radius: 999px;
-  background: transparent;
-  color: var(--ink-2);
-  font-size: var(--t-sm);
-  font-weight: 500;
-  transition: color 200ms ease-out, border-color 200ms ease-out;
+  background: rgb(255 255 255 / 0.14);
+  color: rgb(255 255 255 / 0.9);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: background-color 200ms ease-out;
 }
 
-.lp__summary-toggle:hover {
-  color: var(--ink);
-  border-color: color-mix(in oklab, var(--ink) 30%, transparent);
-}
+.lp__summary-toggle:hover { background: rgb(255 255 255 / 0.24); }
 
 .lp__summary.is-open .lp__summary-toggle {
-  color: var(--live);
-  border-color: color-mix(in oklab, var(--live) 45%, transparent);
+  background: rgb(255 255 255 / 0.92);
+  color: #14121a;
 }
 
 .lp__summary-chevron {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
   transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.lp__summary.is-open .lp__summary-chevron {
-  transform: translateY(1px) rotate(-135deg);
-}
+.lp__summary.is-open .lp__summary-chevron { transform: translateY(1px) rotate(-135deg); }
 
-/* Height transition via grid rows: animates cleanly without a hard-coded
-   max-height that would clip longer summaries. */
 .lp__summary-panel {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              opacity 240ms ease-out;
+  transition: grid-template-rows 320ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 240ms ease-out;
   opacity: 0;
 }
 
-.lp__summary.is-open .lp__summary-panel {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
+.lp__summary.is-open .lp__summary-panel { grid-template-rows: 1fr; opacity: 1; }
 
 .lp__summary-body {
   overflow: hidden;
-  margin-top: 0;
-  color: var(--ink-2);
+  color: rgb(255 255 255 / 0.82);
   font-size: var(--t-sm);
-  line-height: 1.7;
-  max-width: 60ch;
+  line-height: 1.65;
+  max-width: 62ch;
 }
 
-.lp__summary.is-open .lp__summary-body { margin-top: var(--s-4); }
+.lp__summary.is-open .lp__summary-body { margin-top: var(--s-3); }
+
+/* ── Transport ─────────────────────────────────────────────────────── */
 
 .lp__transport {
   display: flex;
   align-items: center;
   gap: var(--s-4);
-  padding-top: var(--s-6);
-  border-top: 1px solid var(--hairline);
+  padding-top: var(--s-4);
+  border-top: 1px solid rgb(255 255 255 / 0.12);
 }
 
 .lp__play {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
   border: none;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--ink) 14%, transparent);
-  color: var(--ink);
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
   transition: background-color 180ms ease-out;
 }
 
-.lp__play:hover { background: color-mix(in oklab, var(--ink) 24%, transparent); }
+.lp__play:hover { background: rgb(255 255 255 / 0.28); }
 
 .lp__bar {
   flex: 1;
   height: 3px;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--ink) 12%, transparent);
+  background: rgb(255 255 255 / 0.18);
 }
 
-.lp__fill {
-  border-radius: 999px;
-  background: var(--live);
-}
+.lp__fill { border-radius: 999px; background: #fff; }
 
 .lp__time {
-  color: var(--ink-3);
+  color: rgb(255 255 255 / 0.62);
   font-size: var(--t-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -521,7 +496,6 @@ body {
   color: var(--ink-2);
 }
 
-/* Staggered rows rather than an even card grid. */
 .flow {
   margin-top: var(--s-16);
   display: grid;
@@ -529,7 +503,6 @@ body {
 }
 
 .flow__item { max-width: 60ch; }
-
 .flow__item:nth-child(2) { margin-inline-start: auto; }
 .flow__item:nth-child(3) { margin-inline: auto; }
 
@@ -571,12 +544,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.step h3 {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  margin-bottom: var(--s-2);
-}
-
+.step h3 { font-size: 1.0625rem; font-weight: 600; margin-bottom: var(--s-2); }
 .step p { color: var(--ink-2); font-size: var(--t-sm); }
 
 .step code {

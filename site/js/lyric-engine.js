@@ -275,8 +275,14 @@ function mountLyricPlayer(el, opts = {}) {
     rowEls.forEach((row, i) => {
       const dist = Math.abs(i - idx);
       row.classList.toggle('is-current', i === idx);
-      // Lyrics keep a legibility floor so the reader can look ahead.
-      row.style.setProperty('--lp-dim', dist === 0 ? '1' : String(Math.max(0.4, 1 - dist * 0.16)));
+      // Only opacity signals position — size and weight stay constant, so
+      // the sung line reads as lit rather than as a different heading.
+      // The drop after the current line is deliberately steep (1 -> 0.5)
+      // rather than gradual: a gentle ramp leaves three or four lines
+      // looking equally current. It then flattens to a floor that keeps
+      // unsung lines readable enough to look ahead.
+      const dim = dist === 0 ? 1 : Math.max(0.4, 0.5 - (dist - 1) * 0.035);
+      row.style.setProperty('--lp-dim', String(dim));
     });
 
     // Exactly one note is shown: the one whose range covers the line being
