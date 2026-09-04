@@ -2,13 +2,14 @@
  *
  * Renders a self-contained, looping simulation of the desktop app's core
  * mechanic: synced lines highlighting in time, auto-scrolling to keep the
- * current line centred, and AI-style context notes sitting beside the
- * lines they annotate.
+ * current line centred, and AI-style context notes beside the passages
+ * they annotate.
  *
- * Notes are rendered inside the scroll container, on the same grid row as
- * their line, so they travel with it and fade as it leaves the focus zone.
- * That is deliberate: a fixed side rail cannot express which line a note
- * belongs to, and JS-positioned notes would fight the scroller.
+ * Notes live in the scroll container rather than in a fixed rail or
+ * inside a single row. Each is positioned at the vertical midpoint of the
+ * whole range it covers, so it reads as belonging to that passage, and it
+ * scrolls with the lyrics: a note leaves by moving out of frame, never by
+ * fading. Clicking one holds the view on its lines so it can be read.
  *
  * The track is fictional and the lyrics are original — using real song
  * lyrics on a public page is a copyright problem, and a made-up track
@@ -60,9 +61,9 @@ const DEMO_TRACK = {
       note: 'A green light with no one waiting for it. The narrator takes the permission anyway, which is the whole posture of the song.',
     },
     {
-      startLine: 13,
+      startLine: 12,
       endLine: 13,
-      note: 'The line inverts the one before it. Having claimed the small hours as a possession, the narrator immediately admits the possession runs the other way.',
+      note: 'The closing couplet inverts itself. Having claimed the small hours as a possession, the narrator immediately admits the possession runs the other way.',
     },
   ],
   // Shown in the note column between notes. In the real app these would
@@ -94,12 +95,6 @@ function currentLineIndex(lines, ms) {
   return idx;
 }
 
-/** Snippet whose range starts on this line (notes anchor to their first line). */
-function snippetStartingAt(track, index) {
-  return track.snippets.find(s => s.startLine === index) || null;
-}
-
-/** Is this line anywhere inside an annotated range? */
 function inSnippetRange(track, index) {
   return track.snippets.some(s => index >= s.startLine && index <= s.endLine);
 }
@@ -118,16 +113,9 @@ function escapeHtml(str) {
  * @param {boolean}     [opts.autoplay=true]
  * @param {boolean}     [opts.transport=true]  render the play/scrub bar
  * @param {boolean}     [opts.summary=false]   render the song-summary toggle
- * @param {number}      [opts.focus=2]         rows either side of the current
- *                                             one that stay fully in focus
  */
 function mountLyricPlayer(el, opts = {}) {
-  const {
-    autoplay = true,
-    transport = true,
-    summary = false,
-    focus = 2,
-  } = opts;
+  const { autoplay = true, transport = true, summary = false } = opts;
 
   const track = DEMO_TRACK;
   const uid = `lp-${Math.random().toString(36).slice(2, 8)}`;
@@ -152,21 +140,17 @@ function mountLyricPlayer(el, opts = {}) {
 
       <div class="lp__stage">
         <div class="lp__lines" role="log" aria-live="polite" aria-label="Synced lyrics">
-          ${track.lines.map((line, i) => {
-            const snippet = snippetStartingAt(track, i);
-            return `
-              <div class="lp__row${inSnippetRange(track, i) ? ' is-annotated' : ''}" data-i="${i}">
-                <p class="lp__line">${escapeHtml(line.text)}</p>
-                ${
-                  snippet
-                    ? `<aside class="lp__note">
-                         <span class="lp__note-label">Context</span>
-                         <p class="lp__note-body">${escapeHtml(snippet.note)}</p>
-                       </aside>`
-                    : '<span class="lp__note-spacer" aria-hidden="true"></span>'
-                }
-              </div>`;
-          }).join('')}
+          ${track.lines.map((line, i) => `
+            <div class="lp__row${inSnippetRange(track, i) ? ' is-annotated' : ''}" data-i="${i}">
+              <p class="lp__line">${escapeHtml(line.text)}</p>
+            </div>`).join('')}
+
+          ${track.snippets.map((s, i) => `
+            <aside class="lp__note" data-note="${i}" tabindex="0" role="button"
+                   aria-label="Context note. Select to hold the lyrics here while you read.">
+              <span class="lp__note-label">Context</span>
+              <p class="lp__note-body">${escapeHtml(s.note)}</p>
+            </aside>`).join('')}
         </div>
 
         <aside class="lp__idle">
@@ -220,6 +204,7 @@ function mountLyricPlayer(el, opts = {}) {
 
   const linesEl = el.querySelector('.lp__lines');
   const rowEls = [...el.querySelectorAll('.lp__row')];
+  const noteEls = [...el.querySelectorAll('.lp__note')];
   const resumeBtn = el.querySelector('.lp__resume');
   const idleEl = el.querySelector('.lp__idle');
   const fillEl = el.querySelector('.lp__fill');
@@ -231,6 +216,50 @@ function mountLyricPlayer(el, opts = {}) {
   let playing = autoplay;
   let idx = -1;
   let rafId = null;
+
+  // ── Note placement ───────────────────────────────────────────────────
+  // Each note is parked at the vertical midpoint of the whole range it
+  // covers, measured from the rendered rows. It is a child of the scroll
+  // container, so it travels with the lines it belongs to.
+
+  const NOTE_GAP = 12;
+
+  function placeNotes() {
+    let previousBottom = -Infinity;
+
+    // Snippets are in ascending line order, so one pass down the list is
+    // enough to resolve collisions.
+    track.snippets.forEach((s, i) => {
+      const firstRow = rowEls[s.startLine];
+      const lastRow = rowEls[s.endLine];
+      const noteEl = noteEls[i];
+      if (!firstRow || !lastRow || !noteEl) return;
+
+      const height = noteEl.offsetHeight;
+      if (!height) return; // below the breakpoint notes are display:none
+
+      let centre = (firstRow.offsetTop + lastRow.offsetTop + lastRow.offsetHeight) / 2;
+
+      // Consecutive ranges can sit closer together than the notes are
+      // tall — two adjacent couplets put their midpoints ~2 lines apart
+      // while the plates need ~2.5 lines. Push the later note down just
+      // enough to clear the previous one; being slightly off its midpoint
+      // reads far better than overlapping text.
+      if (centre - height / 2 < previousBottom + NOTE_GAP) {
+        centre = previousBottom + NOTE_GAP + height / 2;
+      }
+
+      noteEl.style.top = `${centre}px`;
+      previousBottom = centre + height / 2;
+    });
+  }
+
+  // Line wrapping changes row heights, which moves every midpoint.
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(placeNotes).observe(linesEl);
+  } else {
+    window.addEventListener('resize', placeNotes);
+  }
 
   // ── Auto-scroll with manual override ─────────────────────────────────
   // Detection listens for actual input rather than for 'scroll' events.
@@ -271,6 +300,38 @@ function mountLyricPlayer(el, opts = {}) {
     });
   }
 
+  // Selecting a note, or a line that has one, holds the lyrics where they
+  // are so the note can be read without the song scrolling it away. The
+  // resume control is what gives the reader their place back.
+  function holdHere() {
+    setAutoFollow(false);
+  }
+
+  noteEls.forEach(node => {
+    node.addEventListener('click', holdHere);
+    node.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        holdHere();
+      }
+    });
+  });
+
+  rowEls.forEach((row, i) => {
+    if (!inSnippetRange(track, i)) return;
+    const lineEl = row.querySelector('.lp__line');
+    lineEl.tabIndex = 0;
+    lineEl.setAttribute('role', 'button');
+    lineEl.setAttribute('aria-label', `${track.lines[i].text} — hold the lyrics here to read its note`);
+    lineEl.addEventListener('click', holdHere);
+    lineEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        holdHere();
+      }
+    });
+  });
+
   // ── Summary ──────────────────────────────────────────────────────────
 
   const summaryEl = el.querySelector('.lp__summary');
@@ -290,7 +351,11 @@ function mountLyricPlayer(el, opts = {}) {
     summaryToggle.addEventListener('click', () => setSummary(!summaryOpen, false));
   }
 
-  // ── Focus falloff ────────────────────────────────────────────────────
+  // ── State per line ───────────────────────────────────────────────────
+
+  function closeAllNotes() {
+    noteEls.forEach(n => n.classList.remove('is-open'));
+  }
 
   function setCurrent(next) {
     if (next === idx) return;
@@ -306,22 +371,17 @@ function mountLyricPlayer(el, opts = {}) {
       // looking equally current. It then flattens to a floor that keeps
       // unsung lines readable enough to look ahead.
       const dim = dist === 0 ? 1 : Math.max(0.4, 0.5 - (dist - 1) * 0.035);
-      row.style.setProperty('--lp-dim', String(dim));
+      row.querySelector('.lp__line').style.setProperty('--lp-dim', String(dim));
     });
 
-    // Exactly one note is shown: the one whose range covers the line being
-    // sung. Notes are taller than the lines they sit beside, so showing
-    // neighbours at partial opacity would stack them on top of each other.
-    // The CSS transition carries the crossfade as one range hands to the next.
+    // A note opens when the song reaches its passage and then stays open.
+    // It is never faded out: it leaves by scrolling out of frame with the
+    // lines it belongs to.
     const active = track.snippets.find(s => idx >= s.startLine && idx <= s.endLine) || null;
-    rowEls.forEach((row, i) => {
-      const isActiveNote = Boolean(active) && active.startLine === i;
-      row.style.setProperty('--lp-note-dim', isActiveNote ? '1' : '0');
-      row.classList.toggle('is-note-visible', isActiveNote);
+    track.snippets.forEach((s, i) => {
+      if (idx >= s.startLine) noteEls[i].classList.add('is-open');
     });
 
-    // Between notes the column shows related listening rather than sitting
-    // empty, which would read as something failing to load.
     if (idleEl) idleEl.classList.toggle('is-visible', !active);
 
     if (autoFollow) scrollToRow(rowEls[idx]);
@@ -342,9 +402,14 @@ function mountLyricPlayer(el, opts = {}) {
       const previous = elapsed;
       elapsed = (elapsed + delta) % track.loopMs;
 
-      // Loop restarted: put an auto-revealed summary away again so the
-      // reveal repeats, but leave a deliberately opened one alone.
-      if (elapsed < previous && summaryWasAuto) setSummary(false, false);
+      if (elapsed < previous) {
+        // Loop restarted: clear the notes so they open again on the next
+        // pass, and put an auto-revealed summary away (leaving a
+        // deliberately opened one alone).
+        closeAllNotes();
+        idx = -1;
+        if (summaryWasAuto) setSummary(false, false);
+      }
 
       setCurrent(currentLineIndex(track.lines, elapsed));
       if (fillEl) fillEl.style.width = `${(elapsed / track.loopMs) * 100}%`;
@@ -364,30 +429,6 @@ function mountLyricPlayer(el, opts = {}) {
 
   if (playBtn) playBtn.addEventListener('click', () => setPlaying(!playing));
 
-  // Clicking an annotated line jumps to it, so a note that has drifted
-  // out of focus can be brought back without waiting for the loop.
-  rowEls.forEach((row, i) => {
-    if (!inSnippetRange(track, i)) return;
-    const lineEl = row.querySelector('.lp__line');
-    lineEl.tabIndex = 0;
-    lineEl.setAttribute('role', 'button');
-    lineEl.setAttribute('aria-label', `${track.lines[i].text} — jump to this line`);
-    const jump = () => {
-      elapsed = track.lines[i].ms;
-      setAutoFollow(true);
-      setCurrent(i);
-      if (fillEl) fillEl.style.width = `${(elapsed / track.loopMs) * 100}%`;
-      if (elapsedEl) elapsedEl.textContent = fmtTime(elapsed);
-    };
-    lineEl.addEventListener('click', jump);
-    lineEl.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        jump();
-      }
-    });
-  });
-
   // Pause when scrolled out of view — no point burning frames off-screen.
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(
@@ -401,6 +442,7 @@ function mountLyricPlayer(el, opts = {}) {
     ).observe(el);
   }
 
+  placeNotes();
   setPlaying(autoplay);
   setCurrent(currentLineIndex(track.lines, elapsed));
   if (fillEl) fillEl.style.width = `${(elapsed / track.loopMs) * 100}%`;

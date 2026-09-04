@@ -320,17 +320,17 @@ body {
 
 /* ── Context notes ─────────────────────────────────────────────────── */
 
+/* Notes are children of the scroll container, parked by JS at the
+   midpoint of the range they cover. They scroll with their lines and
+   leave by moving out of frame — they are never faded out on distance. */
 .lp__note {
   display: none;
-  opacity: var(--lp-note-dim, 0);
-  pointer-events: none;
 }
 
 @media (min-width: 900px) {
   .lp__note {
     display: block;
     position: absolute;
-    top: 50%;
     right: 5%;
     width: 39%;
     padding: var(--s-3) var(--s-4);
@@ -339,8 +339,22 @@ body {
        moving colour field and stay readable without becoming a box. */
     background: rgb(0 0 0 / 0.28);
     backdrop-filter: blur(14px);
-    transform: translateY(-50%) translateX(calc((1 - var(--lp-note-dim, 0)) * 0.75rem));
-    transition: opacity 500ms ease-out, transform 500ms ease-out;
+    cursor: pointer;
+    /* Opens in place once the song reaches its passage. */
+    opacity: 0;
+    transform: translateY(-50%) translateX(0.75rem);
+    transition: opacity 420ms ease-out, transform 420ms ease-out,
+                background-color 200ms ease-out;
+  }
+
+  .lp__note.is-open {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+
+  .lp__note:hover,
+  .lp__note:focus-visible {
+    background: rgb(0 0 0 / 0.42);
   }
 }
 
