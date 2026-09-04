@@ -26,7 +26,11 @@ const SYSTEM_PROMPT = `You are a music analyst. Given a song's lyrics as numbere
   ]
 }
 
-Pick 3-8 of the most interesting or non-obvious line ranges for "snippets" — references, metaphors, wordplay, cultural/historical allusions, or emotionally significant moments. Line numbers must be valid indices from the provided lyrics (startLine <= endLine). Skip line ranges that are just a repeated chorus unless the repetition itself is meaningful in context. Respond with ONLY the JSON object, nothing else.`;
+Pick 3-8 of the most interesting or non-obvious line ranges for "snippets" — references, metaphors, wordplay, cultural/historical allusions, or emotionally significant moments. Line numbers must be valid indices from the provided lyrics (startLine <= endLine). Skip line ranges that are just a repeated chorus unless the repetition itself is meaningful in context.
+
+"summary" and "note" must be plain prose: no HTML tags, no markdown, no line breaks. They are rendered as text, so any markup shows up literally to the reader.
+
+Respond with ONLY the JSON object, nothing else.`;
 
 function buildUserPrompt({ trackName, artist, album, lines }) {
   const numbered = lines.map(l => `${l.index}: ${l.text}`).join('\n');
@@ -45,22 +49,41 @@ function extractText(res) {
   return block?.text ?? '';
 }
 
+// The prompt asks for plain prose, but a model can still slip markup into
+// a string — a real run came back with a literal "</br>" mid-sentence.
+// These strings are rendered with textContent, so anything like that
+// shows up verbatim to the reader. Strip tags and collapse whitespace
+// rather than trusting the instruction to hold every time.
+function toPlainText(str) {
+  return str
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // Valid JSON isn't the same as *usable* JSON — a model can hallucinate
 // out-of-range line indices even when the shape is otherwise correct, so
 // this clips/drops anything that doesn't map onto real lyric lines.
 function validateShape(parsed, lineCount) {
   if (!parsed || typeof parsed.summary !== 'string' || !parsed.summary.trim()) return null;
   const rawSnippets = Array.isArray(parsed.snippets) ? parsed.snippets : [];
-  const snippets = rawSnippets.filter(s =>
-    s &&
-    Number.isInteger(s.startLine) &&
-    Number.isInteger(s.endLine) &&
-    typeof s.note === 'string' && s.note.trim() &&
-    s.startLine >= 0 &&
-    s.endLine < lineCount &&
-    s.startLine <= s.endLine
-  );
-  return { summary: parsed.summary.trim(), snippets };
+  const snippets = rawSnippets
+    .filter(s =>
+      s &&
+      Number.isInteger(s.startLine) &&
+      Number.isInteger(s.endLine) &&
+      typeof s.note === 'string' && s.note.trim() &&
+      s.startLine >= 0 &&
+      s.endLine < lineCount &&
+      s.startLine <= s.endLine
+    )
+    .map(s => ({ ...s, note: toPlainText(s.note) }))
+    .filter(s => s.note);
+
+  const summary = toPlainText(parsed.summary);
+  if (!summary) return null;
+
+  return { summary, snippets };
 }
 
 // Returns { summary, snippets } or null. null covers both "no API key" and
