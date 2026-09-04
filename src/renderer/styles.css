@@ -1,88 +1,106 @@
+/* The desktop popup, matched to the site's player (site/css/c.css).
+   The window itself is the player, so the colour wash is the window
+   background rather than a card sitting on a page. */
+
 :root {
-  --bg: #121212;
-  --bg-raised: #1c1c1e;
-  --fg: #f2f2f2;
-  --fg-dim: #9a9a9a;
-  --accent: #1db954;
-  --border: #2a2a2c;
+  --ink: #f2f1ef;
+  --hairline: rgb(255 255 255 / 0.12);
   --error: #ff6b6b;
-  font-size: 15px;
+
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-6: 1.5rem;
+  --s-8: 2rem;
+
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+
+  --t-lyric: clamp(1rem, 1.35vw, 1.3rem);
+  --t-sm: 0.875rem;
+  --t-xs: 0.78rem;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
-html, body {
-  height: 100%;
-  margin: 0;
-}
+html, body { height: 100%; margin: 0; }
 
 body {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  letter-spacing: 0.011em;
   overflow: hidden;
+  /* Same layered wash as the site, with a scrim so white type clears
+     contrast minimums wherever the blooms overlap. */
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.18) 0%, rgb(0 0 0 / 0.34) 100%),
+    radial-gradient(120% 90% at 10% 6%, #1f7a5a 0%, transparent 55%),
+    radial-gradient(110% 90% at 90% 14%, #5b3fa8 0%, transparent 58%),
+    radial-gradient(130% 100% at 72% 96%, #b5533a 0%, transparent 62%),
+    linear-gradient(160deg, #141728 0%, #241a2e 55%, #17131d 100%);
+  background-attachment: fixed;
 }
+
+h1, h2, h3, p, figure, ul { margin: 0; }
+ul { list-style: none; padding: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+:focus-visible { outline: 2px solid rgb(255 255 255 / 0.8); outline-offset: 3px; border-radius: 4px; }
+
+[hidden] { display: none !important; }
+.hidden { display: none !important; }
 
 #app {
   height: 100vh;
   display: flex;
   flex-direction: column;
   position: relative;
+  padding: 0 clamp(0.9rem, 2.4vw, 2rem);
 }
 
-.hidden {
-  display: none !important;
-}
+/* ── Header (frameless drag region) ────────────────────────────────── */
 
-/* ── Header ─────────────────────────────────────────────────────────── */
-
-#header {
-  padding: 10px 12px 12px 20px;
-  border-bottom: 1px solid var(--border);
+.lp__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-block: var(--s-3);
   flex-shrink: 0;
-  /* Frameless window (see main/window.js) has no native title bar, so this
-     is the draggable region. Interactive children opt back out below. */
   -webkit-app-region: drag;
 }
 
-#header-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+.lp__art {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background:
+    radial-gradient(120% 120% at 25% 12%, #2aa06d 0%, transparent 58%),
+    linear-gradient(155deg, #123227 0%, #171335 55%, #3a1f18 100%);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
 }
 
-#header-titles {
-  min-width: 0; /* allow ellipsis truncation inside a flex item */
-}
+.lp__meta { min-width: 0; flex: 1; }
 
-#track-name {
-  font-size: 1.05rem;
+.lp__title {
+  font-size: 0.9375rem;
   font-weight: 600;
+  color: #fff;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-#track-artist {
-  color: var(--fg-dim);
-  font-size: 0.85rem;
-  margin-top: 2px;
+.lp__artist {
+  font-size: var(--t-xs);
+  color: rgb(255 255 255 / 0.62);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-#progress {
-  color: var(--fg-dim);
-  font-size: 0.75rem;
-  margin-top: 6px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ── Window controls (frameless window) ────────────────────────────── */
 
 #window-controls {
   display: flex;
@@ -95,238 +113,424 @@ body {
 .win-btn {
   width: 28px;
   height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   background: transparent;
   border: none;
   border-radius: 6px;
-  color: var(--fg-dim);
+  color: rgb(255 255 255 / 0.6);
   font-size: 0.8rem;
   line-height: 1;
-  cursor: pointer;
 }
 
-.win-btn:hover {
-  background: var(--bg-raised);
-  color: var(--fg);
-}
+.win-btn:hover { background: rgb(255 255 255 / 0.16); color: #fff; }
+.win-btn-close:hover { background: var(--error); color: #14121a; }
 
-.win-btn-close:hover {
-  background: var(--error);
-  color: #1a1a1a;
-}
+#pin-btn { font-size: 0.85rem; opacity: 0.55; }
+#pin-btn:hover { opacity: 0.9; }
+#pin-btn.active { opacity: 1; background: rgb(255 255 255 / 0.2); }
 
-#pin-btn {
-  font-size: 0.9rem;
-  opacity: 0.55;
-}
-
-#pin-btn:hover {
-  opacity: 0.85;
-}
-
-#pin-btn.active {
-  opacity: 1;
-  background: var(--bg-raised);
-  color: var(--accent);
-}
-
-/* ── Summary blocks ─────────────────────────────────────────────────── */
-
-.summary {
-  padding: 12px 20px;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--fg-dim);
-  background: var(--bg-raised);
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-#summary-bottom {
-  border-bottom: none;
-  border-top: 1px solid var(--border);
-}
-
-/* ── Lyrics ─────────────────────────────────────────────────────────── */
+/* ── Status ────────────────────────────────────────────────────────── */
 
 #status-message {
-  padding: 16px 20px;
-  color: var(--fg-dim);
-  font-size: 0.9rem;
-  line-height: 1.5;
+  padding: var(--s-6) 0;
+  color: rgb(255 255 255 / 0.72);
+  font-size: var(--t-sm);
+  max-width: 46ch;
 }
 
-/* Non-scrolling wrapper so #jump-to-live-btn can stay pinned to the
-   visible viewport of the lyrics pane instead of scrolling away with the
-   content — an absolutely-positioned child of a *scrolling* container
-   moves with that container's content, not its viewport. */
-#lyrics-wrapper {
-  flex: 1;
+/* ── Lyrics ────────────────────────────────────────────────────────── */
+
+.lp__stage {
   position: relative;
-  min-height: 0; /* let the scrollable child actually shrink within flex */
-  overflow: hidden;
+  flex: 1;
+  min-height: 0;
 }
 
-#lyrics-container {
+.lp__lines {
   height: 100%;
   overflow-y: auto;
-  padding: 24px 20px;
-  scroll-behavior: smooth;
-  position: relative; /* anchors #snippet-popover, which SHOULD scroll with content */
+  scrollbar-width: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 1vh, 0.85rem);
+  padding-block: 38%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
 }
 
-#lyrics-container::-webkit-scrollbar {
-  width: 6px;
+.lp__lines::-webkit-scrollbar { display: none; }
+
+.lp__row { position: relative; }
+
+/* Two columns once there is room for a note beside the lyrics; stacked
+   below that, where the site hides notes entirely — in a window this
+   small they matter too much to drop. */
+@media (min-width: 720px) {
+  .lp__row { padding-right: 42%; }
 }
 
-#lyrics-container::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 3px;
+.lp__line {
+  font-size: var(--t-lyric);
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.021em;
+  color: #fff;
+  min-width: 0;
+  overflow-wrap: break-word;
+  opacity: var(--lp-dim, 1);
+  transition: opacity 420ms ease-out, color 340ms ease-out;
 }
 
-.line {
-  padding: 6px 0;
-  font-size: 1rem;
-  line-height: 1.5;
-  color: var(--fg);
-  transition: opacity 0.2s ease;
-}
-
-.line.current {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.line.has-snippet {
+.lp__row.is-annotated .lp__line {
   cursor: pointer;
   text-decoration: underline;
   text-decoration-style: dotted;
-  text-decoration-color: var(--fg-dim);
-  text-underline-offset: 4px;
+  text-decoration-color: rgb(255 255 255 / 0.18);
+  text-underline-offset: 6px;
+  transition: text-decoration-color 200ms ease-out;
 }
 
-.line.has-snippet:hover,
-.line.has-snippet.pinned {
-  text-decoration-color: var(--accent);
+.lp__row.is-group-hover .lp__line,
+.lp__row.is-group-active .lp__line {
+  text-decoration-color: rgb(255 255 255 / 0.6);
 }
 
-/* ── Context snippet popover ───────────────────────────────────────── */
+/* ── Context notes ─────────────────────────────────────────────────── */
 
-#snippet-popover {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  z-index: 5;
-  padding: 10px 14px;
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--fg);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+.lp__note {
+  padding: var(--s-3) var(--s-4);
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms ease-out, transform 420ms ease-out,
+              background-color 200ms ease-out;
+}
+
+.lp__note.is-open { opacity: 1; pointer-events: auto; }
+.lp__note:hover { background: rgb(0 0 0 / 0.42); }
+
+/* Stacked under its line on a narrow window. */
+.lp__note {
+  margin-top: var(--s-2);
+  transform: translateY(-4px);
+}
+
+.lp__note.is-open { transform: translateY(0); }
+
+@media (min-width: 720px) {
+  .lp__note {
+    position: absolute;
+    right: 0;
+    width: 40%;
+    margin-top: 0;
+    transform: translateY(-50%) translateX(0.6rem);
+  }
+  .lp__note.is-open { transform: translateY(-50%) translateX(0); }
+}
+
+.lp__note-label {
+  display: block;
+  margin-bottom: var(--s-1);
+  color: rgb(255 255 255 / 0.55);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.lp__note-body {
+  color: rgb(255 255 255 / 0.88);
+  font-size: var(--t-xs);
+  line-height: 1.55;
+}
+
+/* ── Related songs (fills the note column between notes) ───────────── */
+
+.lp__idle {
+  display: none;
   pointer-events: none;
 }
 
-/* ── Jump to live ───────────────────────────────────────────────────── */
-
-#jump-to-live-btn {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
-  padding: 7px 16px;
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  color: var(--fg);
-  font-size: 0.78rem;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+@media (min-width: 720px) {
+  .lp__idle {
+    display: block;
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 40%;
+    padding: var(--s-3) var(--s-4);
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity 500ms ease-out;
+  }
+  .lp__idle.is-visible { opacity: 1; }
 }
 
-#jump-to-live-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+.lp__idle .lp__note-label { color: rgb(255 255 255 / 0.42); }
+
+.lp__related { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+
+.lp__related-item { display: flex; align-items: center; gap: var(--s-3); }
+
+.lp__related-art {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
 }
 
-/* ── Connection banner ──────────────────────────────────────────────── */
+.lp__related-item:nth-child(1) .lp__related-art { background: linear-gradient(145deg, #2b6f52, #14324a); }
+.lp__related-item:nth-child(2) .lp__related-art { background: linear-gradient(145deg, #4a3a7a, #1d1630); }
+.lp__related-item:nth-child(3) .lp__related-art { background: linear-gradient(145deg, #9c5636, #3a1d1a); }
+.lp__related-item:nth-child(4) .lp__related-art { background: linear-gradient(145deg, #37607a, #16222e); }
+
+.lp__related-text { min-width: 0; display: grid; }
+
+.lp__related-title {
+  color: rgb(255 255 255 / 0.9);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lp__related-meta {
+  color: rgb(255 255 255 / 0.5);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Controls ──────────────────────────────────────────────────────── */
+
+.lp__summary { flex-shrink: 0; padding-top: var(--s-2); }
+
+.lp__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.lp__summary-toggle,
+.lp__resume {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 34px;
+  padding: 0 var(--s-3);
+  border: none;
+  border-radius: 999px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.lp__summary-toggle {
+  background: rgb(255 255 255 / 0.14);
+  color: rgb(255 255 255 / 0.9);
+  transition: background-color 200ms ease-out;
+}
+
+.lp__summary-toggle:hover { background: rgb(255 255 255 / 0.24); }
+
+.lp__summary.is-open .lp__summary-toggle {
+  background: rgb(255 255 255 / 0.92);
+  color: #14121a;
+}
+
+.lp__resume {
+  background: rgb(255 255 255 / 0.92);
+  color: #14121a;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lp__resume:hover { transform: translateY(-2px); }
+
+.lp__summary-chevron,
+.lp__resume-arrow {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lp__summary.is-open .lp__summary-chevron { transform: translateY(1px) rotate(-135deg); }
+
+/* ── Summary band ──────────────────────────────────────────────────── */
+
+.lp__summary-panel { display: none; }
+.lp__summary.is-open .lp__summary-panel { display: block; }
+
+.lp__summary.is-open .lp__summary-card {
+  animation: summary-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes summary-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.lp__summary-card {
+  margin-top: var(--s-2);
+  padding: var(--s-4);
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(16px);
+  max-height: 34vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.lp__summary-inner { display: grid; gap: var(--s-2); }
+
+@media (min-width: 720px) {
+  .lp__summary-inner {
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    gap: var(--s-6);
+    align-items: start;
+  }
+}
+
+.lp__summary-name {
+  color: #fff;
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+
+.lp__summary-by {
+  color: rgb(255 255 255 / 0.5);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.lp__summary-body {
+  color: rgb(255 255 255 / 0.88);
+  font-size: var(--t-xs);
+  line-height: 1.55;
+  max-width: 74ch;
+  text-wrap: pretty;
+}
+
+/* ── Transport (read-only: playback is Spotify's, not ours) ────────── */
+
+.lp__transport {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-shrink: 0;
+  padding-block: var(--s-3) var(--s-4);
+  margin-top: var(--s-2);
+  border-top: 1px solid var(--hairline);
+}
+
+.lp__bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  overflow: hidden;
+}
+
+/* Scaled rather than widened: this updates once a second, and scaleX is
+   composited where an animated width forces layout every tick. */
+.lp__fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 400ms linear;
+}
+
+.lp__time {
+  color: rgb(255 255 255 / 0.62);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Connection banner ─────────────────────────────────────────────── */
 
 #connection-banner {
   position: absolute;
-  bottom: 0;
   left: 0;
   right: 0;
-  padding: 8px 20px;
+  bottom: 0;
+  padding: var(--s-2) var(--s-4);
   background: var(--error);
   color: #1a1a1a;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   text-align: center;
 }
 
-/* ── Auth overlay ───────────────────────────────────────────────────── */
+/* ── Auth overlay ──────────────────────────────────────────────────── */
 
 #auth-overlay {
   position: absolute;
   inset: 0;
   z-index: 10;
-  background: rgba(10, 10, 10, 0.92);
+  background: rgb(8 8 11 / 0.94);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--s-6);
 }
 
-.auth-box {
-  max-width: 340px;
-}
+.auth-box { max-width: 40ch; }
 
-.auth-box h2 {
-  margin: 0 0 12px;
-  font-size: 1.1rem;
-}
+.auth-box h2 { font-size: 1.05rem; margin-bottom: var(--s-3); }
 
 .auth-box p {
-  color: var(--fg-dim);
-  font-size: 0.85rem;
-  line-height: 1.5;
+  color: rgb(255 255 255 / 0.7);
+  font-size: var(--t-xs);
+  line-height: 1.55;
 }
 
 #auth-url-input {
   width: 100%;
   padding: 10px 12px;
-  margin-top: 8px;
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--fg);
-  font-size: 0.85rem;
+  margin-top: var(--s-3);
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: var(--t-xs);
 }
 
-#auth-url-input:focus {
-  outline: none;
-  border-color: var(--accent);
-}
+#auth-url-input:focus { outline: none; border-color: rgb(255 255 255 / 0.5); }
 
 #auth-submit-btn {
-  margin-top: 12px;
-  padding: 8px 16px;
-  background: var(--accent);
-  color: #0a0a0a;
+  margin-top: var(--s-3);
+  min-height: 34px;
+  padding: 0 var(--s-4);
+  background: #fff;
+  color: #14121a;
   border: none;
-  border-radius: 20px;
+  border-radius: 999px;
   font-weight: 600;
-  font-size: 0.85rem;
-  cursor: pointer;
+  font-size: var(--t-xs);
 }
 
-#auth-submit-btn:hover {
-  filter: brightness(1.08);
-}
+.error { color: var(--error); margin-top: var(--s-2); font-size: var(--t-xs); }
 
-.error {
-  color: var(--error);
-  margin-top: 10px;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

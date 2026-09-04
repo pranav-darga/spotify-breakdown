@@ -1,5 +1,5 @@
 const { getAccessToken, loadTokens, refreshAccessToken, saveTokens, authenticate } = require('../shared/auth.js');
-const { getCurrentlyPlaying } = require('../shared/spotify.js');
+const { getCurrentlyPlaying, getRelatedTracks } = require('../shared/spotify.js');
 const { fetchLyrics, parseLrc, getCurrentLineIndex } = require('../shared/lyrics.js');
 const { generateSongInsights, isLlmAvailable } = require('../shared/llm.js');
 const { hashLyrics, loadCachedInsights, saveCachedInsights } = require('../shared/cache.js');
@@ -113,7 +113,15 @@ class PollingService {
 
       if (trackId !== this.currentTrackId) {
         this.currentTrackId = trackId;
-        await this.onTrackChanged({ trackId, trackName, artist, album, durationMs });
+        await this.onTrackChanged({
+          trackId,
+          trackName,
+          artist,
+          album,
+          durationMs,
+          albumId: track.album?.id || null,
+          artistId: track.artists?.[0]?.id || null,
+        });
       }
 
       const currentLineIndex = this.lines ? getCurrentLineIndex(this.lines, progressMs) : -1;
@@ -153,7 +161,16 @@ class PollingService {
     return getCurrentlyPlaying(this.accessToken);
   }
 
-  async onTrackChanged({ trackId, trackName, artist, album, durationMs }) {
+  async onTrackChanged({ trackId, trackName, artist, album, durationMs, albumId, artistId }) {
+    // Best-effort listening suggestions, fired alongside lyrics. Failures
+    // are swallowed: an empty list simply leaves the panel out.
+    getRelatedTracks(this.accessToken, { albumId, artistId, trackId })
+      .then(related => {
+        if (this.currentTrackId !== trackId) return;
+        this.send('related-update', { trackId, related });
+      })
+      .catch(() => this.send('related-update', { trackId, related: [] }));
+
     const rawLrc = await fetchLyrics(artist, trackName, album, durationMs);
     const lines = rawLrc ? parseLrc(rawLrc) : null;
     this.lines = lines && lines.length > 0 ? lines : null;

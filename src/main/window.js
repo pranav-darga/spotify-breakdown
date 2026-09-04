@@ -9,9 +9,12 @@ Menu.setApplicationMenu(null);
 
 function createMainWindow() {
   const win = new BrowserWindow({
-    width: 440,
-    height: 680,
-    minWidth: 320,
+    // Wide enough for the note column to sit beside the lyrics, as on the
+    // site. Narrower than ~720px and the notes stack under their line
+    // instead, so shrinking it stays usable rather than dropping them.
+    width: 940,
+    height: 660,
+    minWidth: 360,
     minHeight: 420,
     frame: false,
     resizable: true,

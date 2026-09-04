@@ -1,28 +1,43 @@
-// Phase 1: plain lyrics rendering, feature-parity with the old terminal CLI.
-// Phase 2: AI song summary, top + bottom.
-// Phase 3: per-line context snippets — hover/click markers + popover (this file).
-// Auto-scroll here is still a naive scrollIntoView — replaced by the full
-// auto-follow/manual-override state machine in Phase 4 (scrollController.js).
+/* Renderer for the desktop popup.
+ *
+ * Mirrors the interaction model built on the site (site/js/lyric-engine.js)
+ * against real IPC data instead of a fixture: notes parked at the vertical
+ * midpoint of the passage they cover, one open at a time, related tracks
+ * filling the column when no note is showing, and auto-scroll that the
+ * reader can take over.
+ */
 
 const state = {
+  trackId: null,
   lines: null,
-  currentLineIndex: -1,
   hasLyrics: false,
-  snippets: [], // [{ startLine, endLine, note }]
-  pinnedLineIndex: null, // set by click; hover is ignored while a line is pinned
+  currentLineIndex: -1,
+  snippets: [],
+  activeNoteIndex: -1,
+  pinnedNoteIndex: null,
+  autoFollow: true,
+  summaryOpen: false,
+  summaryWasAuto: false,
+  summaryStatus: 'idle',
+  playing: true,
 };
 
 const els = {
   trackName: document.getElementById('track-name'),
   trackArtist: document.getElementById('track-artist'),
-  progress: document.getElementById('progress'),
-  lyricsContainer: document.getElementById('lyrics-container'),
-  lyricsLines: document.getElementById('lyrics-lines'),
-  snippetPopover: document.getElementById('snippet-popover'),
-  jumpToLiveBtn: document.getElementById('jump-to-live-btn'),
-  summaryTop: document.getElementById('summary-top'),
-  summaryBottom: document.getElementById('summary-bottom'),
   statusMessage: document.getElementById('status-message'),
+  stage: document.getElementById('stage'),
+  linesEl: document.getElementById('lyrics-lines'),
+  relatedPanel: document.getElementById('related-panel'),
+  relatedList: document.getElementById('related-list'),
+  summary: document.getElementById('summary'),
+  summaryToggle: document.getElementById('summary-toggle'),
+  summaryName: document.getElementById('summary-name'),
+  summaryBy: document.getElementById('summary-by'),
+  summaryBody: document.getElementById('summary-body'),
+  resumeBtn: document.getElementById('resume-btn'),
+  progressFill: document.getElementById('progress-fill'),
+  progressTime: document.getElementById('progress-time'),
   connectionBanner: document.getElementById('connection-banner'),
   authOverlay: document.getElementById('auth-overlay'),
   authUrlInput: document.getElementById('auth-url-input'),
@@ -33,227 +48,377 @@ const els = {
   closeBtn: document.getElementById('close-btn'),
 };
 
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let rowEls = [];
+let noteEls = [];
+
+function fmtTime(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+// ── Window controls ─────────────────────────────────────────────────────
+
 els.pinBtn.addEventListener('click', async () => {
   const { pinned } = await window.lyricsApi.toggleAlwaysOnTop();
   els.pinBtn.classList.toggle('active', pinned);
   els.pinBtn.setAttribute('aria-pressed', String(pinned));
   els.pinBtn.title = pinned ? 'Unpin from top' : 'Keep on top';
 });
+els.minimizeBtn.addEventListener('click', () => window.lyricsApi.minimizeWindow());
+els.closeBtn.addEventListener('click', () => window.lyricsApi.closeWindow());
 
-els.minimizeBtn.addEventListener('click', () => {
-  window.lyricsApi.minimizeWindow();
-});
+// ── Auto-scroll with manual override ────────────────────────────────────
+// Detection listens for real input rather than 'scroll' events: a smooth
+// programmatic scroll keeps emitting those for hundreds of milliseconds
+// and would otherwise be read as the reader taking over.
 
-els.closeBtn.addEventListener('click', () => {
-  window.lyricsApi.closeWindow();
-});
+let pendingScrollTop = null;
+let pendingScrollTimer = null;
 
-const scrollController = window.createScrollController(els.lyricsContainer);
-scrollController.onAutoFollowChange((following) => {
-  els.jumpToLiveBtn.classList.toggle('hidden', following);
-});
-els.jumpToLiveBtn.addEventListener('click', () => {
-  scrollController.jumpToLive(els.lyricsLines.children[state.currentLineIndex]);
-});
-
-function fmtTime(ms) {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function clearPendingScroll() {
+  pendingScrollTop = null;
+  if (pendingScrollTimer) {
+    clearTimeout(pendingScrollTimer);
+    pendingScrollTimer = null;
+  }
 }
 
-function showStatus(text) {
-  els.statusMessage.textContent = text;
-  els.statusMessage.classList.remove('hidden');
+// Deliberately not early-returning when the value is unchanged: that let
+// state and DOM drift apart once, and the control then stayed on screen
+// with nothing able to put it away again.
+function setAutoFollow(next) {
+  state.autoFollow = next;
+  els.resumeBtn.hidden = next || !state.hasLyrics;
 }
 
-function hideStatus() {
-  els.statusMessage.classList.add('hidden');
+function scrollToRow(row) {
+  if (!row) return;
+  const target = row.offsetTop - els.linesEl.clientHeight / 2 + row.offsetHeight / 2;
+  pendingScrollTop = target;
+  if (pendingScrollTimer) clearTimeout(pendingScrollTimer);
+  pendingScrollTimer = setTimeout(clearPendingScroll, 700);
+  els.linesEl.scrollTo({ top: target, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+}
+
+els.linesEl.addEventListener('scrollend', clearPendingScroll);
+
+const breakFollow = () => {
+  // With no lyrics the pane is an empty box covering most of the window;
+  // a stray press there must not arm a control that has nothing to do.
+  if (!state.hasLyrics) return;
+  clearPendingScroll();
+  setAutoFollow(false);
+};
+els.linesEl.addEventListener('wheel', breakFollow, { passive: true });
+els.linesEl.addEventListener('touchmove', breakFollow, { passive: true });
+els.linesEl.addEventListener('pointerdown', breakFollow);
+els.linesEl.addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) breakFollow();
+});
+
+els.resumeBtn.addEventListener('click', () => {
+  state.pinnedNoteIndex = null;
+  setAutoFollow(true);
+  applyNoteState();
+  scrollToRow(rowEls[state.currentLineIndex]);
+});
+
+// ── Rendering ───────────────────────────────────────────────────────────
+
+function snippetIndexForLine(i) {
+  return state.snippets.findIndex(s => i >= s.startLine && i <= s.endLine);
+}
+
+function rowsInSnippet(snippetIndex) {
+  const s = state.snippets[snippetIndex];
+  if (!s) return [];
+  return rowEls.slice(s.startLine, s.endLine + 1);
 }
 
 function renderLines() {
-  els.lyricsLines.innerHTML = '';
+  els.linesEl.innerHTML = '';
+  rowEls = [];
+  noteEls = [];
   if (!state.lines) return;
+
   for (const line of state.lines) {
-    const div = document.createElement('div');
-    div.className = 'line';
-    div.dataset.index = String(line.index);
-    div.textContent = line.text || '♪';
-    els.lyricsLines.appendChild(div);
+    const row = document.createElement('div');
+    row.className = 'lp__row';
+    row.dataset.i = String(line.index);
+
+    const p = document.createElement('p');
+    p.className = 'lp__line';
+    p.textContent = line.text || '♪';
+    row.appendChild(p);
+
+    els.linesEl.appendChild(row);
+    rowEls.push(row);
   }
-  applyCurrentLineStyles();
-  applySnippetMarkers();
+  renderNotes();
+  applyLineStyles();
 }
 
-function applyCurrentLineStyles() {
-  for (const el of els.lyricsLines.children) {
-    const i = Number(el.dataset.index);
+function renderNotes() {
+  noteEls.forEach(n => n.remove());
+  noteEls = [];
+
+  state.snippets.forEach((snippet, i) => {
+    const note = document.createElement('aside');
+    note.className = 'lp__note';
+    note.tabIndex = 0;
+    note.setAttribute('role', 'button');
+    note.setAttribute('aria-label', 'Context note. Select to hold the lyrics here while you read.');
+
+    const label = document.createElement('span');
+    label.className = 'lp__note-label';
+    label.textContent = 'Context';
+
+    const body = document.createElement('p');
+    body.className = 'lp__note-body';
+    body.textContent = snippet.note;
+
+    note.append(label, body);
+    note.addEventListener('click', () => selectNote(i));
+    note.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectNote(i);
+      }
+    });
+
+    // Wide layout parks the note beside its passage; narrow layout leaves
+    // it in flow directly beneath the line it belongs to.
+    if (window.matchMedia('(min-width: 720px)').matches) {
+      els.linesEl.appendChild(note);
+    } else {
+      rowEls[snippet.startLine]?.appendChild(note);
+    }
+    noteEls.push(note);
+  });
+
+  // Annotated lines become selectable, and light their whole passage.
+  rowEls.forEach((row, i) => {
+    const si = snippetIndexForLine(i);
+    row.classList.toggle('is-annotated', si !== -1);
+    if (si === -1) return;
+    const lineEl = row.querySelector('.lp__line');
+    lineEl.tabIndex = 0;
+    lineEl.setAttribute('role', 'button');
+    lineEl.addEventListener('click', () => selectNote(si));
+    const markGroup = on => rowsInSnippet(si).forEach(r => r.classList.toggle('is-group-hover', on));
+    lineEl.addEventListener('mouseenter', () => markGroup(true));
+    lineEl.addEventListener('mouseleave', () => markGroup(false));
+  });
+
+  placeNotes();
+}
+
+// Each note sits at the exact vertical midpoint of the range it covers.
+// Only one is ever open and the rest are inert, so they cannot collide.
+function placeNotes() {
+  if (!window.matchMedia('(min-width: 720px)').matches) return;
+  state.snippets.forEach((s, i) => {
+    const first = rowEls[s.startLine];
+    const last = rowEls[s.endLine];
+    if (!first || !last || !noteEls[i]) return;
+    noteEls[i].style.top = `${(first.offsetTop + last.offsetTop + last.offsetHeight) / 2}px`;
+  });
+}
+
+if ('ResizeObserver' in window) {
+  new ResizeObserver(placeNotes).observe(els.linesEl);
+}
+
+function applyLineStyles() {
+  rowEls.forEach((row, i) => {
     const dist = Math.abs(i - state.currentLineIndex);
-    el.classList.toggle('current', i === state.currentLineIndex);
-    el.style.opacity = String(Math.max(0.25, 1 - dist * 0.12));
-  }
-  scrollController.followLine(els.lyricsLines.children[state.currentLineIndex]);
+    row.classList.toggle('is-current', i === state.currentLineIndex);
+    // Only opacity signals position; the steep first step keeps a single
+    // line reading as current instead of three or four at once.
+    const dim = dist === 0 ? 1 : Math.max(0.4, 0.5 - (dist - 1) * 0.035);
+    row.querySelector('.lp__line').style.setProperty('--lp-dim', String(dim));
+  });
 }
 
-// ── Context snippets (hover/click markers + popover) ──────────────────────
-
-function findSnippetForLine(index) {
-  return state.snippets.find(s => index >= s.startLine && index <= s.endLine) || null;
+function noteInFrame(noteEl) {
+  const height = noteEl.offsetHeight;
+  if (!height) return false;
+  const viewTop = pendingScrollTop !== null ? pendingScrollTop : els.linesEl.scrollTop;
+  const top = noteEl.offsetTop - height / 2;
+  return top + height > viewTop && top < viewTop + els.linesEl.clientHeight;
 }
 
-function applySnippetMarkers() {
-  for (const el of els.lyricsLines.children) {
-    const i = Number(el.dataset.index);
-    el.classList.toggle('has-snippet', !!findSnippetForLine(i));
-  }
+// Related tracks are an alternative to a note, never a companion.
+function updateRelated() {
+  const hasItems = els.relatedList.children.length > 0;
+  const openNote = state.activeNoteIndex >= 0 ? noteEls[state.activeNoteIndex] : null;
+
+  let show;
+  if (!hasItems || !state.hasLyrics) show = false;
+  else if (!openNote) show = true;
+  else if (noteInFrame(openNote)) show = false;
+  else show = state.activeNoteIndex === noteEls.length - 1 || !state.playing;
+
+  els.relatedPanel.classList.toggle('is-visible', show);
 }
 
-function hidePopover() {
-  els.snippetPopover.classList.add('hidden');
+els.linesEl.addEventListener('scroll', updateRelated, { passive: true });
+
+function resolveOpenNote() {
+  if (state.pinnedNoteIndex !== null) return state.pinnedNoteIndex;
+  let found = -1;
+  state.snippets.forEach((s, i) => {
+    if (state.currentLineIndex >= s.startLine) found = i;
+  });
+  return found;
 }
 
-function positionPopover(lineEl) {
-  const containerRect = els.lyricsContainer.getBoundingClientRect();
-  const lineRect = lineEl.getBoundingClientRect();
-  const popoverHeight = els.snippetPopover.offsetHeight;
-  const spaceBelow = containerRect.bottom - lineRect.bottom;
-
-  let top;
-  if (spaceBelow < popoverHeight + 16) {
-    // Not enough room below the line inside the visible viewport — flip above it.
-    top = lineRect.top - containerRect.top + els.lyricsContainer.scrollTop - popoverHeight - 8;
-  } else {
-    top = lineRect.bottom - containerRect.top + els.lyricsContainer.scrollTop + 8;
-  }
-  els.snippetPopover.style.top = Math.max(4, top) + 'px';
+function applyNoteState() {
+  state.activeNoteIndex = resolveOpenNote();
+  noteEls.forEach((n, i) => n.classList.toggle('is-open', i === state.activeNoteIndex));
+  rowEls.forEach(r => r.classList.remove('is-group-active'));
+  rowsInSnippet(state.activeNoteIndex).forEach(r => r.classList.add('is-group-active'));
+  updateRelated();
 }
 
-function showPopoverForLine(lineEl) {
-  const snippet = findSnippetForLine(Number(lineEl.dataset.index));
-  if (!snippet) return;
-  els.snippetPopover.textContent = snippet.note;
-  els.snippetPopover.classList.remove('hidden');
-  positionPopover(lineEl);
+function selectNote(noteIndex) {
+  state.pinnedNoteIndex = noteIndex;
+  setAutoFollow(false);
+  applyNoteState();
 }
 
-function pinLine(lineEl) {
-  state.pinnedLineIndex = Number(lineEl.dataset.index);
-  for (const el of els.lyricsLines.children) {
-    el.classList.toggle('pinned', Number(el.dataset.index) === state.pinnedLineIndex);
-  }
-  showPopoverForLine(lineEl);
+// ── Summary ─────────────────────────────────────────────────────────────
+
+function setSummary(open, auto) {
+  state.summaryOpen = open;
+  state.summaryWasAuto = open ? Boolean(auto) : false;
+  els.summary.classList.toggle('is-open', open);
+  els.summaryToggle.setAttribute('aria-expanded', String(open));
 }
 
-function unpin() {
-  state.pinnedLineIndex = null;
-  for (const el of els.lyricsLines.children) el.classList.remove('pinned');
-  hidePopover();
-}
+els.summaryToggle.addEventListener('click', () => setSummary(!state.summaryOpen, false));
 
-els.lyricsLines.addEventListener('mouseover', (e) => {
-  if (state.pinnedLineIndex !== null) return;
-  const lineEl = e.target.closest('.line.has-snippet');
-  if (lineEl) showPopoverForLine(lineEl);
-});
+// ── IPC ─────────────────────────────────────────────────────────────────
 
-els.lyricsLines.addEventListener('mouseout', (e) => {
-  if (state.pinnedLineIndex !== null) return;
-  const lineEl = e.target.closest('.line.has-snippet');
-  if (lineEl) hidePopover();
-});
-
-els.lyricsLines.addEventListener('click', (e) => {
-  const lineEl = e.target.closest('.line.has-snippet');
-  if (!lineEl) return;
-  if (state.pinnedLineIndex === Number(lineEl.dataset.index)) unpin();
-  else pinLine(lineEl);
-});
-
-// Clicking anywhere outside a marked line dismisses a pinned popover.
-document.addEventListener('click', (e) => {
-  if (state.pinnedLineIndex === null) return;
-  if (e.target.closest('.line.has-snippet')) return;
-  unpin();
-});
-
-// ── Track / playback events ────────────────────────────────────────────────
-
-window.lyricsApi.onTrackChanged((data) => {
+window.lyricsApi.onTrackChanged(data => {
+  state.trackId = data.trackId;
   state.lines = data.lines;
   state.hasLyrics = data.hasLyrics;
   state.currentLineIndex = -1;
   state.snippets = [];
-  unpin();
-  scrollController.reset();
+  state.pinnedNoteIndex = null;
+  state.activeNoteIndex = -1;
+  setAutoFollow(true);
+  setSummary(false, false);
 
   els.trackName.textContent = data.trackName;
   els.trackArtist.textContent = data.artist;
-  els.summaryTop.classList.add('hidden');
-  els.summaryBottom.classList.add('hidden');
+  els.summaryName.textContent = data.trackName;
+  els.summaryBy.textContent = data.artist;
+  els.summaryToggle.hidden = true;
 
   if (data.hasLyrics) {
-    hideStatus();
+    els.statusMessage.classList.add('hidden');
     renderLines();
+    applyNoteState();
   } else {
-    els.lyricsLines.innerHTML = '';
-    showStatus('No synced lyrics found for this track.');
+    els.linesEl.innerHTML = '';
+    rowEls = [];
+    noteEls = [];
+    els.statusMessage.textContent = 'No synced lyrics found for this track.';
+    els.statusMessage.classList.remove('hidden');
+    els.relatedPanel.classList.remove('is-visible');
   }
 });
 
-window.lyricsApi.onProgressTick((data) => {
-  els.progress.textContent = `${fmtTime(data.progressMs)} / ${fmtTime(data.durationMs)}`;
+window.lyricsApi.onProgressTick(data => {
+  state.playing = data.isPlaying !== false;
+  els.progressTime.textContent = `${fmtTime(data.progressMs)} / ${fmtTime(data.durationMs)}`;
+  const ratio = data.durationMs ? Math.min(1, data.progressMs / data.durationMs) : 0;
+  els.progressFill.style.transform = `scaleX(${ratio})`;
+
   if (state.hasLyrics && data.currentLineIndex !== state.currentLineIndex) {
     state.currentLineIndex = data.currentLineIndex;
-    applyCurrentLineStyles();
+    applyLineStyles();
+    applyNoteState();
+    if (state.autoFollow) scrollToRow(rowEls[state.currentLineIndex]);
+    if (state.currentLineIndex === rowEls.length - 1 && !state.summaryOpen
+        && state.summaryStatus === 'ready') {
+      setSummary(true, true);
+    }
   }
 });
 
 window.lyricsApi.onNothingPlaying(() => {
+  state.trackId = null;
   state.lines = null;
   state.hasLyrics = false;
   state.currentLineIndex = -1;
   state.snippets = [];
-  unpin();
-  scrollController.reset();
-
   els.trackName.textContent = 'Nothing playing';
   els.trackArtist.textContent = '';
-  els.progress.textContent = '';
-  els.lyricsLines.innerHTML = '';
-  els.summaryTop.classList.add('hidden');
-  els.summaryBottom.classList.add('hidden');
-  showStatus('Nothing is currently playing on Spotify. Start a song and this will update automatically.');
+  els.progressTime.textContent = '0:00';
+  els.progressFill.style.transform = 'scaleX(0)';
+  els.linesEl.innerHTML = '';
+  rowEls = [];
+  noteEls = [];
+  els.relatedPanel.classList.remove('is-visible');
+  els.summaryToggle.hidden = true;
+  setSummary(false, false);
+  els.statusMessage.textContent = 'Nothing is currently playing on Spotify. Start a song and this will update automatically.';
+  els.statusMessage.classList.remove('hidden');
 });
 
-// ── AI summary + snippets ──────────────────────────────────────────────────
-
-function renderSummary(el, data) {
-  if (data.status === 'pending') {
-    el.textContent = 'Generating summary…';
-    el.classList.remove('hidden');
-  } else if (data.status === 'ready') {
-    el.textContent = data.text;
-    el.classList.remove('hidden');
+window.lyricsApi.onSummaryUpdate(data => {
+  state.summaryStatus = data.status;
+  if (data.status === 'ready' && data.text) {
+    els.summaryBody.textContent = data.text;
+    els.summaryToggle.hidden = false;
   } else {
-    // 'idle' (no lyrics), 'unavailable' (no API key), 'error' — none of
-    // these are worth cluttering the popup with; just hide the section.
-    el.classList.add('hidden');
+    els.summaryToggle.hidden = true;
+    setSummary(false, false);
   }
-}
-
-window.lyricsApi.onSummaryUpdate((data) => {
-  renderSummary(els.summaryTop, data);
-  renderSummary(els.summaryBottom, data);
 });
 
-window.lyricsApi.onSnippetsUpdate((data) => {
-  state.snippets = data.status === 'ready' ? data.ranges : [];
-  applySnippetMarkers();
-  // If the line that was pinned no longer has a snippet (e.g. snippets
-  // just got cleared for a new track), drop the pin.
-  if (state.pinnedLineIndex !== null && !findSnippetForLine(state.pinnedLineIndex)) unpin();
+window.lyricsApi.onSnippetsUpdate(data => {
+  state.snippets = data.status === 'ready' ? (data.ranges || []) : [];
+  if (state.hasLyrics && rowEls.length) {
+    renderNotes();
+    applyNoteState();
+  }
 });
 
-// ── Auth overlay ────────────────────────────────────────────────────────────
+window.lyricsApi.onRelatedUpdate(data => {
+  els.relatedList.innerHTML = '';
+  for (const item of data.related || []) {
+    const li = document.createElement('li');
+    li.className = 'lp__related-item';
+
+    const art = document.createElement('span');
+    art.className = 'lp__related-art';
+    art.setAttribute('aria-hidden', 'true');
+
+    const text = document.createElement('span');
+    text.className = 'lp__related-text';
+
+    const title = document.createElement('span');
+    title.className = 'lp__related-title';
+    title.textContent = item.title;
+
+    const meta = document.createElement('span');
+    meta.className = 'lp__related-meta';
+    meta.textContent = item.meta;
+
+    text.append(title, meta);
+    li.append(art, text);
+    els.relatedList.appendChild(li);
+  }
+  updateRelated();
+});
+
+// ── Auth + errors ───────────────────────────────────────────────────────
 
 window.lyricsApi.onAuthPromptShow(() => {
   els.authError.classList.add('hidden');
@@ -275,7 +440,7 @@ els.authSubmitBtn.addEventListener('click', async () => {
   }
 });
 
-window.lyricsApi.onConnectionIssue((data) => {
+window.lyricsApi.onConnectionIssue(data => {
   els.connectionBanner.textContent = 'Connection issue: ' + data.message;
   els.connectionBanner.classList.remove('hidden');
 });

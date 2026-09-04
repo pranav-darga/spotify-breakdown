@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <title>Spotify Lyrics Sync</title>
@@ -22,39 +22,64 @@
       </div>
     </div>
 
-    <header id="header">
-      <div id="header-top">
-        <div id="header-titles">
-          <div id="track-name">Spotify Lyrics Sync</div>
-          <div id="track-artist"></div>
-        </div>
-        <div id="window-controls">
-          <button id="pin-btn" class="win-btn" title="Keep on top" aria-pressed="false">📌</button>
-          <button id="minimize-btn" class="win-btn" title="Minimize">–</button>
-          <button id="close-btn" class="win-btn win-btn-close" title="Close">✕</button>
-        </div>
+    <header class="lp__head" id="header">
+      <div class="lp__art" aria-hidden="true"></div>
+      <div class="lp__meta">
+        <p class="lp__title" id="track-name">Spotify Lyrics Sync</p>
+        <p class="lp__artist" id="track-artist"></p>
       </div>
-      <div id="progress"></div>
+      <div id="window-controls">
+        <button id="pin-btn" class="win-btn" title="Keep on top" aria-pressed="false">📌</button>
+        <button id="minimize-btn" class="win-btn" title="Minimize">–</button>
+        <button id="close-btn" class="win-btn win-btn-close" title="Close">✕</button>
+      </div>
     </header>
-
-    <div id="summary-top" class="summary hidden"></div>
 
     <p id="status-message" class="hidden"></p>
 
-    <div id="lyrics-wrapper">
-      <main id="lyrics-container">
-        <div id="lyrics-lines"></div>
-        <div id="snippet-popover" class="hidden" role="tooltip"></div>
-      </main>
-      <button id="jump-to-live-btn" class="hidden">Jump to live ↓</button>
+    <div class="lp__stage" id="stage">
+      <div class="lp__lines" id="lyrics-lines" role="log" aria-live="polite" aria-label="Synced lyrics"></div>
+
+      <aside class="lp__idle" id="related-panel">
+        <span class="lp__note-label">Other songs like this</span>
+        <ul class="lp__related" id="related-list"></ul>
+      </aside>
     </div>
 
-    <div id="summary-bottom" class="summary hidden"></div>
+    <div class="lp__summary" id="summary">
+      <div class="lp__controls">
+        <button class="lp__summary-toggle" id="summary-toggle" type="button"
+                aria-expanded="false" aria-controls="summary-panel" hidden>
+          <span>About this song</span>
+          <span class="lp__summary-chevron" aria-hidden="true"></span>
+        </button>
+        <button class="lp__resume" id="resume-btn" type="button" hidden>
+          Resume auto-scroll
+          <span class="lp__resume-arrow" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="lp__summary-panel" id="summary-panel">
+        <div class="lp__summary-card">
+          <div class="lp__summary-inner">
+            <div class="lp__summary-track">
+              <p class="lp__summary-name" id="summary-name"></p>
+              <p class="lp__summary-by" id="summary-by"></p>
+            </div>
+            <p class="lp__summary-body" id="summary-body"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lp__transport">
+      <div class="lp__bar"><div class="lp__fill" id="progress-fill"></div></div>
+      <p class="lp__time"><span id="progress-time">0:00</span></p>
+    </div>
 
     <div id="connection-banner" class="hidden"></div>
   </div>
 
-  <script src="scrollController.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>
