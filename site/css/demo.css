@@ -1,7 +1,8 @@
-/* Demo tab — a thin layer on top of Direction C's system.
-   c.css is loaded first and supplies the tokens, atmosphere, buttons and
-   the whole .lp player treatment, so the Demo tab and the landing page
-   stay visually identical by construction rather than by copy-paste. */
+/* Demo tab — page chrome only (heading, callout, CTA row, footer). The
+   player itself is app.css + js/app-renderer.js + js/app-demo.js: the
+   real desktop app's own stylesheet and renderer, not this direction's
+   .lp treatment. c.css is still loaded here for the tokens, atmosphere
+   and buttons this chrome shares with the rest of the site. */
 
 .demo-wrap {
   width: min(100% - 2.5rem, 1240px);
@@ -42,14 +43,6 @@
 .callout strong {
   color: var(--ink-2);
   font-weight: 600;
-}
-
-.panel {
-  padding: clamp(1.5rem, 4vw, 2.75rem);
-  border: 1px solid var(--hairline);
-  border-radius: 26px;
-  background: color-mix(in oklab, #0b0b0f 78%, transparent);
-  backdrop-filter: blur(24px);
 }
 
 .cta {

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/base.css" />
 <link rel="stylesheet" href="css/c.css" />
 <link rel="stylesheet" href="css/demo.css" />
+<link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
 
@@ -50,8 +51,85 @@
     </p>
   </div>
 
-  <div class="panel">
-    <div id="demo-player"></div>
+  <div class="appwin" id="appwin">
+   <div id="app">
+    <div id="auth-overlay" class="hidden">
+      <div class="auth-box">
+        <h2>Connect to Spotify</h2>
+        <p>
+          A browser window should have opened for you to log in. After you
+          approve access, it will redirect to a page that says
+          <em>"This site can't be reached"</em> — that's expected. Copy the
+          full URL from the address bar and paste it below.
+        </p>
+        <input id="auth-url-input" type="text" placeholder="Paste redirect URL here" autocomplete="off" />
+        <button id="auth-submit-btn">Submit</button>
+        <p id="auth-error" class="error hidden"></p>
+      </div>
+    </div>
+
+    <header class="lp__head" id="header">
+      <div class="lp__art" id="album-art" aria-hidden="true"></div>
+      <div class="lp__meta">
+        <p class="lp__title" id="track-name">Spotify Lyrics Sync</p>
+        <p class="lp__artist" id="track-artist"></p>
+      </div>
+      <div id="window-controls">
+        <button id="pin-btn" class="win-btn active" title="Unpin from top" aria-pressed="true">📌</button>
+        <button id="minimize-btn" class="win-btn" title="Minimize">–</button>
+        <button id="close-btn" class="win-btn win-btn-close" title="Close">✕</button>
+      </div>
+    </header>
+
+    <p id="status-message" class="hidden"></p>
+
+    <div class="lp__stage" id="stage">
+      <div class="lp__lines" id="lyrics-lines" role="log" aria-live="polite" aria-label="Synced lyrics"></div>
+
+      <aside class="lp__idle" id="related-panel">
+        <span class="lp__note-label">Other songs like this</span>
+        <ul class="lp__related" id="related-list"></ul>
+      </aside>
+    </div>
+
+    <div class="lp__summary" id="summary">
+      <div class="lp__controls">
+        <button class="lp__summary-toggle" id="summary-toggle" type="button"
+                aria-expanded="false" aria-controls="summary-panel" hidden>
+          <span>About this song</span>
+          <span class="lp__summary-chevron" aria-hidden="true"></span>
+        </button>
+        <span class="lp__analysing" id="analysing" role="status" hidden>
+          <span class="lp__spinner" aria-hidden="true"></span>
+          Reading the lyrics…
+        </span>
+        <button class="lp__resume" id="resume-btn" type="button" hidden>
+          Resume auto-scroll
+          <span class="lp__resume-arrow" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="lp__summary-panel" id="summary-panel">
+        <div class="lp__summary-card">
+          <div class="lp__summary-inner">
+            <div class="lp__summary-track">
+              <p class="lp__summary-name" id="summary-name"></p>
+              <p class="lp__summary-by" id="summary-by"></p>
+            </div>
+            <p class="lp__summary-body" id="summary-body"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lp__transport">
+      <div class="lp__bar"><div class="lp__fill" id="progress-fill"></div></div>
+      <p class="lp__sync" id="sync-offset" role="status" hidden></p>
+      <p class="lp__time"><span id="progress-time">0:00</span></p>
+    </div>
+
+    <div id="connection-banner" class="hidden"></div>
+   </div>
   </div>
 
   <div class="cta">
@@ -67,12 +145,10 @@
   with. Lyrics on this page are an original sample, not a real song.
 </footer>
 
-<script src="js/lyric-engine.js"></script>
+<script src="js/app-demo.js"></script>
+<script src="js/app-renderer.js"></script>
 <script>
-  window.LyricDemo.mount(document.getElementById('demo-player'), {
-    summary: true,
-    focus: 2,
-  });
+  window.__appwinDemo.start(document.getElementById('appwin'));
 </script>
 
 </body>

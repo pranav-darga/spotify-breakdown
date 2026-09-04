@@ -1,0 +1,635 @@
+/* Scoped port of src/renderer/styles.css — the desktop app's real
+ * stylesheet — so the Demo tab's player is styled by the same rules as
+ * the app, not a second stylesheet that can drift from it the way
+ * css/c.css's old .lp__* treatment eventually did.
+ *
+ * Everything below is copied under the .appwin ancestor rather than onto
+ * html/body/#app directly, for two reasons:
+ *   1. the app's own selectors assume they own the whole document (body's
+ *      background *is* the window), which would repaint the entire
+ *      marketing page if applied unscoped here;
+ *   2. c.css's older .lp__* rules are still loaded on this page for
+ *      direction-c's hero preview, and scoping under .appwin — two
+ *      classes, so higher specificity than c.css's bare .lp__* selectors
+ *      — guarantees these rules win regardless of stylesheet order,
+ *      without having to touch c.css at all.
+ *
+ * The app's two `min-width` breakpoints are ported as container queries
+ * against .appwin's own width rather than media queries against the
+ * viewport: the real app decides its two-column layout from its own
+ * window width, and here that window is .appwin, not the browser tab.
+ * The same reasoning applies to the vw-based type/padding clamps, ported
+ * to cqw. Keep this in sync by re-diffing against src/renderer/styles.css
+ * whenever that file changes.
+ */
+
+/* Registered exactly like styles.css's own @property block: a plain
+ * custom property jumps between values, but a typed one interpolates,
+ * which is what lets the wash drift from one album's colours to the
+ * next. renderer.js sets these on document.documentElement (<html>),
+ * unmodified — its own JS has no idea it isn't the real app — so the
+ * default shown before that first update has to come from each
+ * property's own initial-value, not from a competing declaration on
+ * .appwin itself. An author-level default on .appwin would permanently
+ * shadow whatever <html> is holding, since a rule targeting an element
+ * directly always wins over one it only inherited — silently breaking
+ * the live transition this exists to demonstrate.
+ */
+@property --wash-1 { syntax: "<color>"; inherits: true; initial-value: #1f7a5a; }
+@property --wash-2 { syntax: "<color>"; inherits: true; initial-value: #5b3fa8; }
+@property --wash-3 { syntax: "<color>"; inherits: true; initial-value: #b5533a; }
+@property --wash-base { syntax: "<color>"; inherits: true; initial-value: #141728; }
+
+.appwin {
+  --ink: #f2f1ef;
+  --hairline: rgb(255 255 255 / 0.12);
+  --error: #ff6b6b;
+
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-6: 1.5rem;
+  --s-8: 2rem;
+
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+
+  --t-lyric: clamp(1rem, 1.35cqw, 1.3rem);
+  --t-sm: 0.875rem;
+  --t-xs: 0.78rem;
+
+  transition:
+    --wash-1 900ms ease-out,
+    --wash-2 900ms ease-out,
+    --wash-3 900ms ease-out,
+    --wash-base 900ms ease-out;
+
+  /* Presentational frame: the real window has no border-radius or shadow
+     of its own — the OS draws its chrome — but embedded in a page this
+     reads as a screenshot rather than a component without one. Sized to
+     the app's own default (940x660, see src/main/window.js). */
+  container-type: inline-size;
+  container-name: appwin;
+  width: min(100%, 940px);
+  aspect-ratio: 940 / 660;
+  margin-inline: auto;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 40px 90px -40px rgb(0 0 0 / 0.85), 0 1px 0 rgb(255 255 255 / 0.06) inset;
+
+  position: relative;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  letter-spacing: 0.011em;
+  /* Layered wash drawn from the album artwork, with a scrim on top so
+     white type clears contrast minimums wherever the blooms overlap. */
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.18) 0%, rgb(0 0 0 / 0.34) 100%),
+    radial-gradient(120% 90% at 10% 6%, var(--wash-1) 0%, transparent 55%),
+    radial-gradient(110% 90% at 90% 14%, var(--wash-2) 0%, transparent 58%),
+    radial-gradient(130% 100% at 72% 96%, var(--wash-3) 0%, transparent 62%),
+    linear-gradient(160deg, var(--wash-base) 0%, #241a2e 55%, #17131d 100%);
+}
+
+.appwin ul { list-style: none; padding: 0; }
+.appwin .hidden { display: none !important; }
+
+.appwin #app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: 0 clamp(0.9rem, 2.4cqw, 2rem);
+}
+
+/* ── Header ────────────────────────────────────────────────────────── */
+
+.appwin .lp__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-block: var(--s-3);
+  flex-shrink: 0;
+}
+
+.appwin .lp__art {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background-color: #171335;
+  background-image:
+    radial-gradient(120% 120% at 25% 12%, #2aa06d 0%, transparent 58%),
+    linear-gradient(155deg, #123227 0%, #171335 55%, #3a1f18 100%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+}
+
+.appwin .lp__meta { min-width: 0; flex: 1; }
+
+.appwin .lp__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.appwin .lp__artist {
+  font-size: var(--t-xs);
+  color: rgb(255 255 255 / 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.appwin #window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.appwin .win-btn {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.appwin .win-btn:hover { background: rgb(255 255 255 / 0.16); color: #fff; }
+.appwin .win-btn-close:hover { background: var(--error); color: #14121a; }
+
+.appwin #pin-btn { font-size: 0.85rem; opacity: 0.55; }
+.appwin #pin-btn:hover { opacity: 0.9; }
+.appwin #pin-btn.active { opacity: 1; background: rgb(255 255 255 / 0.2); }
+
+/* ── Status ────────────────────────────────────────────────────────── */
+
+.appwin #status-message {
+  padding: var(--s-6) 0;
+  color: rgb(255 255 255 / 0.72);
+  font-size: var(--t-sm);
+  max-width: 46ch;
+}
+
+/* ── Lyrics ────────────────────────────────────────────────────────── */
+
+.appwin .lp__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.appwin .lp__lines {
+  position: absolute;
+  inset: 0;
+  /* c.css's own bare .lp__lines rule sets an explicit height and
+     padding-block (sized for its own hero preview). A more specific
+     selector here only overrides properties it actually redeclares —
+     omitting these two, to match the app's "no CSS padding, JS sets
+     spacer elements instead" design, left c.css's values in effect
+     for exactly the two properties this rule never touches, which
+     both fought inset: 0's own sizing and doubled up on top of the
+     real spacer elements below. */
+  height: auto;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 1cqh, 0.85rem);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 90%, transparent 100%);
+}
+
+.appwin .lp__lines::-webkit-scrollbar { display: none; }
+
+.appwin .lp__spacer { flex: none; }
+
+/* c.css's bare .lp__row sets padding-left at its own 900px breakpoint;
+   this app has no left padding on a row at all, so it is reset
+   unconditionally rather than only inside the 720px container query. */
+.appwin .lp__row { position: relative; padding-left: 0; }
+
+@container appwin (min-width: 720px) {
+  .appwin .lp__row { padding-right: 42%; }
+}
+
+.appwin .lp__line {
+  font-size: var(--t-lyric);
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.021em;
+  color: #fff;
+  text-align: left;
+  opacity: var(--lp-dim, 1);
+  transition: opacity 420ms ease-out, color 340ms ease-out;
+}
+
+.appwin .lp__row.is-annotated .lp__line {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: rgb(255 255 255 / 0.18);
+  text-underline-offset: 6px;
+  transition: opacity 420ms ease-out, color 340ms ease-out,
+              text-decoration-color 200ms ease-out;
+}
+
+.appwin .lp__row.is-group-active .lp__line {
+  text-decoration-color: rgb(255 255 255 / 0.45);
+}
+
+.appwin .lp__row.is-group-playing .lp__line {
+  text-decoration-color: rgb(255 255 255 / 0.85);
+  text-decoration-thickness: 2px;
+}
+
+.appwin .lp__row.is-group-hover .lp__line,
+.appwin .lp__row.is-group-selected .lp__line {
+  opacity: max(var(--lp-dim, 1), 0.7);
+  text-decoration-color: rgb(255 255 255 / 0.75);
+  text-decoration-thickness: 2px;
+}
+
+/* ── Context notes ─────────────────────────────────────────────────── */
+
+/* c.css's own bare .lp__note is display:none below its own 900px
+   viewport media query — c.css's older narrow-window answer was to drop
+   notes entirely. The app deliberately does not: "in a window this
+   small they matter too much to drop" (styles.css). It never declares
+   display at all, relying on the default block a plain <aside> already
+   has, and the only difference at 720px is stacked-in-flow vs.
+   absolute-positioned-beside. Since this rule doesn't touch display
+   either, c.css's display:none would otherwise be the only declaration
+   in the running for it below 900px width and hide every note the app
+   means to keep. Pinned to block, unconditionally, to close that gap. */
+.appwin .lp__note {
+  display: block;
+  padding: var(--s-3) var(--s-4);
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  margin-top: var(--s-2);
+  transform: translateY(-4px);
+  transition: opacity 420ms ease-out, transform 420ms ease-out,
+              background-color 200ms ease-out;
+}
+
+.appwin .lp__note.is-open { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.appwin .lp__note:hover { background: rgb(0 0 0 / 0.42); }
+
+@container appwin (min-width: 720px) {
+  .appwin .lp__note {
+    position: absolute;
+    right: 0;
+    width: 40%;
+    margin-top: 0;
+    transform: translateY(-50%) translateX(0.6rem);
+  }
+  .appwin .lp__note.is-open { transform: translateY(-50%) translateX(0); }
+}
+
+.appwin .lp__note-label {
+  display: block;
+  margin-bottom: var(--s-1);
+  color: rgb(255 255 255 / 0.55);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.appwin .lp__note-body {
+  color: rgb(255 255 255 / 0.88);
+  font-size: var(--t-xs);
+  line-height: 1.55;
+}
+
+/* ── Related songs ─────────────────────────────────────────────────── */
+
+.appwin .lp__idle {
+  display: none;
+  pointer-events: none;
+}
+
+@container appwin (min-width: 720px) {
+  .appwin .lp__idle {
+    display: block;
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 40%;
+    padding: var(--s-3) var(--s-4);
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity 500ms ease-out;
+  }
+  .appwin .lp__idle.is-visible { opacity: 1; }
+}
+
+.appwin .lp__idle .lp__note-label { color: rgb(255 255 255 / 0.42); }
+
+.appwin .lp__related { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+.appwin .lp__related-item { display: flex; align-items: center; gap: var(--s-3); }
+
+.appwin .lp__related-art {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+}
+
+.appwin .lp__related-item:nth-child(1) .lp__related-art { background-image: linear-gradient(145deg, #2b6f52, #14324a); }
+.appwin .lp__related-item:nth-child(2) .lp__related-art { background-image: linear-gradient(145deg, #4a3a7a, #1d1630); }
+.appwin .lp__related-item:nth-child(3) .lp__related-art { background-image: linear-gradient(145deg, #9c5636, #3a1d1a); }
+.appwin .lp__related-item:nth-child(4) .lp__related-art { background-image: linear-gradient(145deg, #37607a, #16222e); }
+
+.appwin .lp__related-text { min-width: 0; display: grid; }
+
+.appwin .lp__related-title {
+  color: rgb(255 255 255 / 0.9);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.appwin .lp__related-meta {
+  color: rgb(255 255 255 / 0.5);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Controls ──────────────────────────────────────────────────────── */
+
+.appwin .lp__summary {
+  /* c.css's bare .lp__summary sets align-self: start, sized for its own
+     grid layout. #app is a flex column with no align-items override, so
+     the real app's summary band stretches to the full window width by
+     default; align-self is never mentioned in the real stylesheet at
+     all. Restated as the same default (stretch) rather than left unset,
+     since unset here would fall through to c.css's start and shrink the
+     whole controls row + summary card to their own content width. */
+  align-self: stretch;
+  flex-shrink: 0;
+  padding-top: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.appwin .lp__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.appwin .lp__summary-toggle,
+.appwin .lp__resume {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 34px;
+  padding: 0 var(--s-3);
+  border: none;
+  border-radius: 999px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.appwin .lp__summary-toggle {
+  background: rgb(255 255 255 / 0.14);
+  color: rgb(255 255 255 / 0.9);
+  transition: background-color 200ms ease-out;
+}
+
+.appwin .lp__summary-toggle:hover { background: rgb(255 255 255 / 0.24); }
+.appwin .lp__summary.is-open .lp__summary-toggle { background: rgb(255 255 255 / 0.92); color: #14121a; }
+
+.appwin .lp__resume {
+  background: rgb(255 255 255 / 0.92);
+  color: #14121a;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.appwin .lp__analysing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 34px;
+  padding: 0 var(--s-3);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  color: rgb(255 255 255 / 0.72);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.appwin .lp__spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.22);
+  border-top-color: rgb(255 255 255 / 0.9);
+  animation: appwin-spin 700ms linear infinite;
+}
+
+@keyframes appwin-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .appwin .lp__spinner { border-top-color: rgb(255 255 255 / 0.5); }
+}
+
+.appwin .lp__resume:hover { transform: translateY(-2px); }
+
+.appwin .lp__summary-chevron,
+.appwin .lp__resume-arrow {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.appwin .lp__summary.is-open .lp__summary-chevron { transform: translateY(1px) rotate(-135deg); }
+
+/* ── Summary band ──────────────────────────────────────────────────── */
+
+.appwin .lp__summary-panel { display: none; }
+.appwin .lp__summary.is-open .lp__summary-panel { display: block; }
+
+.appwin .lp__summary.is-open .lp__summary-card {
+  animation: appwin-summary-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes appwin-summary-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.appwin .lp__summary-card {
+  margin-top: var(--s-2);
+  padding: var(--s-4);
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(16px);
+  max-height: 34cqh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.appwin .lp__summary-inner { display: grid; gap: var(--s-2); }
+
+@container appwin (min-width: 720px) {
+  .appwin .lp__summary-inner {
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    gap: var(--s-6);
+    align-items: start;
+  }
+}
+
+/* letter-spacing: inherit overrides c.css's -0.005em (tuned for its own
+   larger card) rather than leaving it unset — the real app never
+   declares it here at all, inheriting .appwin's own 0.011em instead. */
+.appwin .lp__summary-name { color: #fff; font-size: var(--t-xs); font-weight: 600; letter-spacing: inherit; }
+.appwin .lp__summary-by { color: rgb(255 255 255 / 0.5); font-size: 0.7rem; line-height: 1.4; }
+
+.appwin .lp__summary-body {
+  color: rgb(255 255 255 / 0.88);
+  font-size: var(--t-xs);
+  font-weight: 400;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* ── Transport ─────────────────────────────────────────────────────── */
+
+.appwin .lp__transport {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-shrink: 0;
+  padding-block: var(--s-3) var(--s-4);
+  margin-top: var(--s-2);
+  border-top: 1px solid var(--hairline);
+}
+
+.appwin .lp__bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  overflow: hidden;
+}
+
+.appwin .lp__fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 400ms linear;
+}
+
+.appwin .lp__time {
+  color: rgb(255 255 255 / 0.62);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.appwin .lp__sync {
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Connection banner / auth overlay ─────────────────────────────────
+   Both stay in the markup for parity with the app (renderer.js wires
+   listeners to them unconditionally) but the scripted demo never fires
+   the events that would show them. */
+
+.appwin #connection-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--s-2) var(--s-4);
+  background: var(--error);
+  color: #1a1a1a;
+  font-size: var(--t-xs);
+  text-align: center;
+}
+
+.appwin #auth-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgb(8 8 11 / 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-6);
+}
+
+.appwin .auth-box { max-width: 40ch; }
+.appwin .auth-box h2 { font-size: 1.05rem; margin-bottom: var(--s-3); }
+.appwin .auth-box p { color: rgb(255 255 255 / 0.7); font-size: var(--t-xs); line-height: 1.55; }
+
+.appwin #auth-url-input {
+  width: 100%;
+  padding: 10px 12px;
+  margin-top: var(--s-3);
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: var(--t-xs);
+}
+
+.appwin #auth-url-input:focus { outline: none; border-color: rgb(255 255 255 / 0.5); }
+
+.appwin #auth-submit-btn {
+  margin-top: var(--s-3);
+  min-height: 34px;
+  padding: 0 var(--s-4);
+  background: #fff;
+  color: #14121a;
+  border: none;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: var(--t-xs);
+}
+
+.appwin .error { color: var(--error); margin-top: var(--s-2); font-size: var(--t-xs); }
