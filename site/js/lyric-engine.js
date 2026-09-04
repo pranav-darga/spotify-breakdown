@@ -167,21 +167,28 @@ function mountLyricPlayer(el, opts = {}) {
           </ul>
         </aside>
 
-        <button class="lp__resume" type="button" hidden>
-          <span class="lp__resume-arrow" aria-hidden="true"></span>
-          Resume auto-scroll
-        </button>
       </div>
 
-      ${
-        summary
-          ? `<div class="lp__summary">
-               <button class="lp__summary-toggle" type="button"
-                       aria-expanded="false" aria-controls="${uid}-summary">
-                 <span>About this song</span>
-                 <span class="lp__summary-chevron" aria-hidden="true"></span>
-               </button>
-               <div class="lp__summary-panel" id="${uid}-summary">
+      <div class="lp__summary">
+        <div class="lp__controls">
+          ${
+            summary
+              ? `<button class="lp__summary-toggle" type="button"
+                         aria-expanded="false" aria-controls="${uid}-summary">
+                   <span>About this song</span>
+                   <span class="lp__summary-chevron" aria-hidden="true"></span>
+                 </button>`
+              : ''
+          }
+          <button class="lp__resume" type="button" hidden>
+            Resume auto-scroll
+            <span class="lp__resume-arrow" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        ${
+          summary
+            ? `<div class="lp__summary-panel" id="${uid}-summary">
                  <div class="lp__summary-card">
                    <div class="lp__summary-inner">
                      <div class="lp__summary-track">
@@ -191,10 +198,10 @@ function mountLyricPlayer(el, opts = {}) {
                      <p class="lp__summary-body">${escapeHtml(track.summary)}</p>
                    </div>
                  </div>
-               </div>
-             </div>`
-          : ''
-      }
+               </div>`
+            : ''
+        }
+      </div>
 
       ${
         transport

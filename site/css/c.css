@@ -469,22 +469,33 @@ body {
 
 /* ── Resume auto-scroll ────────────────────────────────────────────── */
 
+/* Both player controls share one row and one set of metrics, so they read
+   as a pair rather than as two unrelated affordances. */
+.lp__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.lp__summary-toggle,
 .lp__resume {
-  position: absolute;
-  left: 0;
-  bottom: var(--s-4);
   display: inline-flex;
   align-items: center;
-  gap: var(--s-2);
+  gap: var(--s-3);
   min-height: 40px;
   padding: 0 var(--s-4);
   border: none;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.92);
-  color: #14121a;
   font-size: 0.8125rem;
   font-weight: 600;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+  line-height: 1;
+}
+
+.lp__resume {
+  background: rgb(255 255 255 / 0.92);
+  color: #14121a;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
   transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -503,17 +514,8 @@ body {
 .lp__summary { align-self: start; }
 
 .lp__summary-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-3);
-  min-height: 40px;
-  padding: 0 var(--s-4);
-  border: none;
-  border-radius: 999px;
   background: rgb(255 255 255 / 0.14);
   color: rgb(255 255 255 / 0.9);
-  font-size: 0.8125rem;
-  font-weight: 600;
   transition: background-color 200ms ease-out;
 }
 
@@ -578,25 +580,28 @@ body {
   }
 }
 
+/* Typeset to match the context notes: the summary is the same kind of
+   commentary, so it should read in the same voice rather than in the
+   bold lyric-card treatment it had before. */
 .lp__summary-name {
   color: #fff;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
 }
 
 .lp__summary-by {
-  color: rgb(255 255 255 / 0.6);
-  font-size: var(--t-sm);
+  color: rgb(255 255 255 / 0.5);
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 .lp__summary-body {
-  color: #fff;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  line-height: 1.42;
-  letter-spacing: -0.017em;
-  max-width: 68ch;
+  color: rgb(255 255 255 / 0.88);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.55;
+  max-width: 74ch;
   text-wrap: pretty;
 }
 
