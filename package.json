@@ -1,0 +1,13 @@
+{
+  "name": "spotify-lyrics",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Real-time synced lyrics for Spotify",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "open": "^10.1.0",
+    "selfsigned": "^5.5.0"
+  }
+}
