@@ -223,20 +223,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
   text-decoration-thickness: 2px;
 }
 
-.lp__row.is-group-hover .lp__line {
-  opacity: 1;
+/* Hovering and selecting share one treatment, pitched below the line
+   actually playing: reaching full brightness would claim the song had
+   moved there. max() rather than a flat value so hovering the line that
+   *is* playing cannot dim it back down to 70%. */
+.lp__row.is-group-hover .lp__line,
+.lp__row.is-group-selected .lp__line {
+  opacity: max(var(--lp-dim, 1), 0.7);
   text-decoration-color: rgb(255 255 255 / 0.75);
   text-decoration-thickness: 2px;
-}
-
-/* Chosen deliberately, so it is the strongest state here: full white,
-   a solid rule rather than dots, and a soft lift off the colour wash. */
-.lp__row.is-group-selected .lp__line {
-  opacity: 1;
-  text-decoration-color: #fff;
-  text-decoration-style: solid;
-  text-decoration-thickness: 2px;
-  text-shadow: 0 0 20px rgb(255 255 255 / 0.4);
 }
 
 /* ── Context notes ─────────────────────────────────────────────────── */
