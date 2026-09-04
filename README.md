@@ -4,13 +4,15 @@ A desktop popup that follows along with whatever you're listening to on Spotify 
 
 ## Status
 
-This is being built in phases (see the project's plan). Currently implemented:
+All 5 build phases are done:
 
-- **Phase 1 — done.** Electron popup window with real-time synced lyrics, replacing the original terminal CLI.
-- **Phase 2 — AI song summary.** Not yet built.
-- **Phase 3 — per-line context snippets.** Not yet built.
-- **Phase 4 — auto-scroll manual-override UX.** Not yet built (current scrolling is a naive follow).
-- **Phase 5 — frameless/draggable popup chrome, theming polish.** Not yet built (currently a normal framed window).
+- **Phase 1.** Electron popup window with real-time synced lyrics, replacing the original terminal CLI.
+- **Phase 2.** AI-generated song summary (Claude), shown at both the top and bottom of the window, cached per track.
+- **Phase 3.** Per-line context snippets — lines with a note get a dotted underline; hover or click to see it.
+- **Phase 4.** Auto-scroll keeps the current line centered; manually scrolling breaks it and shows a "Jump to live" button.
+- **Phase 5.** Frameless, draggable popup window with a header pin (always-on-top toggle), minimize, and close.
+
+Live end-to-end behavior (actual Spotify playback + actual Claude output) hasn't been verified in this environment — it was built and tested with a simulated data harness since no live Spotify/Anthropic session was available. See "Verifying it yourself" below.
 
 ## Architecture
 
@@ -60,8 +62,16 @@ npm start
 
 First run shows an in-app overlay to complete Spotify login (same copy-paste-the-redirect-URL flow as before, just inside the window instead of a terminal). After that, the window follows whatever's currently playing automatically.
 
+## Verifying it yourself
+
+I don't have Spotify or Anthropic credentials in this environment, so the AI summary/snippets and real-playback lyric sync haven't been checked against the real APIs — everything was verified either through the app's own error handling (e.g. the connection banner correctly reporting an auth failure) or through standalone browser test harnesses that load the real `renderer.js`/`styles.css`/`scrollController.js` with simulated track/summary/snippet events. Worth double-checking on your end:
+
+1. `npm start` with real `SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET` set, play a track with known lyrics on lrclib.net — confirm lyrics scroll in sync.
+2. With `ANTHROPIC_API_KEY` set — confirm the summary appears top and bottom within a few seconds, and hovering/clicking a marked line shows a context note.
+3. Replay the same track — summary/snippets should load instantly from `.cache/` (no new Claude call).
+4. Scroll the lyrics pane manually mid-song — auto-follow should stop and "Jump to live" should appear; clicking it should resume auto-follow.
+5. Try the pin/minimize/close buttons in the header, and drag the window by its header.
+
 ## Known rough edges
 
 - No packaging/installer — dev-mode only (`npm start` / `electron .`) by design for now.
-- Window is a normal framed window until Phase 5 adds the frameless/draggable "popup" chrome.
-- Auto-scroll is a naive follow-the-current-line until Phase 4 adds manual-scroll-override + "jump to live".

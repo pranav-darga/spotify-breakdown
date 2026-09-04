@@ -28,7 +28,25 @@ const els = {
   authUrlInput: document.getElementById('auth-url-input'),
   authSubmitBtn: document.getElementById('auth-submit-btn'),
   authError: document.getElementById('auth-error'),
+  pinBtn: document.getElementById('pin-btn'),
+  minimizeBtn: document.getElementById('minimize-btn'),
+  closeBtn: document.getElementById('close-btn'),
 };
+
+els.pinBtn.addEventListener('click', async () => {
+  const { pinned } = await window.lyricsApi.toggleAlwaysOnTop();
+  els.pinBtn.classList.toggle('active', pinned);
+  els.pinBtn.setAttribute('aria-pressed', String(pinned));
+  els.pinBtn.title = pinned ? 'Unpin from top' : 'Keep on top';
+});
+
+els.minimizeBtn.addEventListener('click', () => {
+  window.lyricsApi.minimizeWindow();
+});
+
+els.closeBtn.addEventListener('click', () => {
+  window.lyricsApi.closeWindow();
+});
 
 const scrollController = window.createScrollController(els.lyricsContainer);
 scrollController.onAutoFollowChange((following) => {

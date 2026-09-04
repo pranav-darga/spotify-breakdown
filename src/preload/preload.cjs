@@ -24,4 +24,5 @@ contextBridge.exposeInMainWorld('lyricsApi', {
   submitAuthRedirectUrl: (url) => ipcRenderer.invoke('auth:submit-redirect-url', url),
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
   closeWindow: () => ipcRenderer.invoke('window:close'),
+  toggleAlwaysOnTop: () => ipcRenderer.invoke('window:toggle-always-on-top'),
 });

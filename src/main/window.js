@@ -1,16 +1,24 @@
 const electron = require('electron');
 const path = require('path');
 
-const { BrowserWindow } = electron;
+const { BrowserWindow, Menu } = electron;
 
-// Phase 1: a normal framed window is fine — frameless/draggable/pin-on-top
-// chrome is Phase 5's job, layered on top of this once the app has feature
-// parity with the old CLI.
+// This is a lyrics popup, not a document-editing app — no File/Edit/View
+// menu bar. Must run before any window is created.
+Menu.setApplicationMenu(null);
+
 function createMainWindow() {
   const win = new BrowserWindow({
     width: 440,
     height: 680,
+    minWidth: 320,
+    minHeight: 420,
+    frame: false,
+    resizable: true,
     backgroundColor: '#121212',
+    // alwaysOnTop starts off — the header has a pin toggle so this is the
+    // user's choice, not a hardcoded guess either way.
+    alwaysOnTop: false,
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.cjs'),
       contextIsolation: true,
