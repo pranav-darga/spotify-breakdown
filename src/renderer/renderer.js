@@ -95,7 +95,14 @@ function setAutoFollow(next) {
 
 function scrollToRow(row) {
   if (!row) return;
-  const target = row.offsetTop - els.linesEl.clientHeight / 2 + row.offsetHeight / 2;
+  // Clamped at zero, which is what makes a song open at the top: for the
+  // first lines the centring target is negative, so nothing scrolls and
+  // the highlight simply walks down to the middle. Only once the target
+  // goes positive does the pane start moving.
+  const target = Math.max(
+    0,
+    row.offsetTop - els.linesEl.clientHeight / 2 + row.offsetHeight / 2
+  );
   pendingScrollTop = target;
   if (pendingScrollTimer) clearTimeout(pendingScrollTimer);
   pendingScrollTimer = setTimeout(clearPendingScroll, 700);
@@ -156,6 +163,8 @@ function renderLines() {
     els.linesEl.appendChild(row);
     rowEls.push(row);
   }
+  sizeTrailingSpace();
+  els.linesEl.scrollTop = 0; // a new song opens at its first line
   renderNotes();
   applyLineStyles();
 }
@@ -215,6 +224,14 @@ function renderNotes() {
   placeNotes();
 }
 
+// Trailing space equal to half the pane, so the closing line can still
+// reach the middle. Sized from the pane's measured height because
+// percentage padding would resolve against its width.
+function sizeTrailingSpace() {
+  const half = Math.round(els.linesEl.clientHeight / 2);
+  if (half > 0) els.linesEl.style.paddingBottom = `${half}px`;
+}
+
 // Each note sits at the exact vertical midpoint of the range it covers.
 // Only one is ever open and the rest are inert, so they cannot collide.
 function placeNotes() {
@@ -228,7 +245,10 @@ function placeNotes() {
 }
 
 if ('ResizeObserver' in window) {
-  new ResizeObserver(placeNotes).observe(els.linesEl);
+  new ResizeObserver(() => {
+    sizeTrailingSpace();
+    placeNotes();
+  }).observe(els.linesEl);
 }
 
 function applyLineStyles() {

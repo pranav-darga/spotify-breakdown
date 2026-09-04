@@ -147,17 +147,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
   min-height: 0;
 }
 
+/* Pinned to the stage box rather than sized with height:100%. A flex item
+   only hands down a definite height once layout settles, and when it did
+   not the pane grew to its content and spilled over the controls below —
+   which both looked like overlap and swallowed clicks meant for them.
+   Trailing space is set in JS from the pane's real height; percentage
+   padding here would resolve against width, not height.
+
+   No leading space: a song opens with its first line at the top, and the
+   highlight walks down to the middle before anything scrolls. */
 .lp__lines {
-  height: 100%;
+  position: absolute;
+  inset: 0;
   overflow-y: auto;
   scrollbar-width: none;
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: clamp(0.5rem, 1vh, 0.85rem);
-  padding-block: 38%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  padding-block: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 90%, transparent 100%);
 }
 
 .lp__lines::-webkit-scrollbar { display: none; }
@@ -313,7 +322,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ── Controls ──────────────────────────────────────────────────────── */
 
-.lp__summary { flex-shrink: 0; padding-top: var(--s-2); }
+/* Clear separation from the lyric pane above: the controls sit in their
+   own reserved band and never share space with the lyrics. */
+.lp__summary {
+  flex-shrink: 0;
+  padding-top: var(--s-3);
+  margin-top: var(--s-2);
+}
 
 .lp__controls {
   display: flex;
