@@ -25,6 +25,23 @@
 
 html, body { height: 100%; margin: 0; }
 
+/* Registered so they can be transitioned: a plain custom property jumps
+   between values, but a typed one interpolates, which lets the whole
+   window drift from one album's colours to the next. The defaults are
+   what shows before any artwork has been read. */
+@property --wash-1 { syntax: "<color>"; inherits: true; initial-value: #1f7a5a; }
+@property --wash-2 { syntax: "<color>"; inherits: true; initial-value: #5b3fa8; }
+@property --wash-3 { syntax: "<color>"; inherits: true; initial-value: #b5533a; }
+@property --wash-base { syntax: "<color>"; inherits: true; initial-value: #141728; }
+
+html {
+  transition:
+    --wash-1 900ms ease-out,
+    --wash-2 900ms ease-out,
+    --wash-3 900ms ease-out,
+    --wash-base 900ms ease-out;
+}
+
 body {
   color: var(--ink);
   font-family: var(--font);
@@ -32,14 +49,14 @@ body {
   line-height: 1.6;
   letter-spacing: 0.011em;
   overflow: hidden;
-  /* Same layered wash as the site, with a scrim so white type clears
-     contrast minimums wherever the blooms overlap. */
+  /* Layered wash drawn from the album artwork, with a scrim on top so
+     white type clears contrast minimums wherever the blooms overlap. */
   background:
     linear-gradient(180deg, rgb(0 0 0 / 0.18) 0%, rgb(0 0 0 / 0.34) 100%),
-    radial-gradient(120% 90% at 10% 6%, #1f7a5a 0%, transparent 55%),
-    radial-gradient(110% 90% at 90% 14%, #5b3fa8 0%, transparent 58%),
-    radial-gradient(130% 100% at 72% 96%, #b5533a 0%, transparent 62%),
-    linear-gradient(160deg, #141728 0%, #241a2e 55%, #17131d 100%);
+    radial-gradient(120% 90% at 10% 6%, var(--wash-1) 0%, transparent 55%),
+    radial-gradient(110% 90% at 90% 14%, var(--wash-2) 0%, transparent 58%),
+    radial-gradient(130% 100% at 72% 96%, var(--wash-3) 0%, transparent 62%),
+    linear-gradient(160deg, var(--wash-base) 0%, #241a2e 55%, #17131d 100%);
   background-attachment: fixed;
 }
 

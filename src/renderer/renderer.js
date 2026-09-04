@@ -523,6 +523,16 @@ window.lyricsApi.onSnippetsUpdate(data => {
   }
 });
 
+window.lyricsApi.onPaletteUpdate(data => {
+  // The wash is typed via @property, so assigning these transitions
+  // the window from one album's colours to the next.
+  const root = document.documentElement;
+  root.style.setProperty('--wash-1', data.palette.wash1);
+  root.style.setProperty('--wash-2', data.palette.wash2);
+  root.style.setProperty('--wash-3', data.palette.wash3);
+  root.style.setProperty('--wash-base', data.palette.base);
+});
+
 window.lyricsApi.onRelatedUpdate(data => {
   els.relatedList.innerHTML = '';
   for (const item of data.related || []) {

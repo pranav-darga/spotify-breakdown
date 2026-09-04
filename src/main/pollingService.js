@@ -3,6 +3,7 @@ const { getCurrentlyPlaying, getRelatedTracks, pickImage } = require('../shared/
 const { fetchLyrics, parseLrc, getCurrentLineIndex } = require('../shared/lyrics.js');
 const { generateSongInsights, isLlmAvailable } = require('../shared/llm.js');
 const { hashLyrics, loadCachedInsights, saveCachedInsights } = require('../shared/cache.js');
+const { extractPalette } = require('./artwork.js');
 
 // 'open' is ESM-only, and this file is CommonJS (see the ESM/Electron
 // interop note in main.js) — load it lazily via dynamic import().
@@ -185,6 +186,13 @@ class PollingService {
   async onTrackChanged({ trackId, trackName, artist, album, durationMs, albumId, artistId, artistName, albumImage }) {
     // Best-effort listening suggestions, fired alongside lyrics. Failures
     // are swallowed: an empty list simply leaves the panel out.
+    extractPalette(albumImage)
+      .then(palette => {
+        if (!palette || this.currentTrackId !== trackId) return;
+        this.send('palette-update', { trackId, palette });
+      })
+      .catch(() => {});
+
     getRelatedTracks(this.accessToken, { albumId, artistId, artistName, trackId, albumImage })
       .then(related => {
         if (this.currentTrackId !== trackId) return;

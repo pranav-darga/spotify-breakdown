@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('lyricsApi', {
   onSummaryUpdate: (cb) => subscribe('summary-update', cb),
   onSnippetsUpdate: (cb) => subscribe('snippets-update', cb),
   onRelatedUpdate: (cb) => subscribe('related-update', cb),
+  onPaletteUpdate: (cb) => subscribe('palette-update', cb),
   onAuthPromptShow: (cb) => subscribe('auth-prompt-show', cb),
   onAuthPromptHide: (cb) => subscribe('auth-prompt-hide', cb),
   onConnectionIssue: (cb) => subscribe('connection-issue', cb),
