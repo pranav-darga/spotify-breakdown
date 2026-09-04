@@ -46,6 +46,13 @@ a {
   border-radius: 2px;
 }
 
+/* Any author `display` declaration beats the UA stylesheet's
+   `[hidden] { display: none }`, so an element toggled via the hidden
+   attribute stays visible the moment it is given a display value. */
+[hidden] {
+  display: none !important;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

@@ -221,36 +221,16 @@ body {
   text-align: left;
 }
 
-/* Two columns: lyrics carry the weight, notes take the rail. Collapses to
-   a single column below 900px, where a rail would squeeze both. */
 .lp {
   display: grid;
-  gap: clamp(1.5rem, 3vw, 2.5rem);
-  grid-template-areas:
-    'head'
-    'lines'
-    'note'
-    'summary'
-    'transport';
+  gap: clamp(1.25rem, 2.5vw, 2rem);
 }
 
-@media (min-width: 900px) {
-  .lp {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    grid-template-areas:
-      'head      head'
-      'lines     note'
-      'summary   note'
-      'transport transport';
-    align-items: start;
-  }
+/* Wraps the scroller so the resume control can pin to the visible
+   viewport instead of scrolling away with the lyrics. */
+.lp__stage {
+  position: relative;
 }
-
-.lp__head { grid-area: head; }
-.lp__lines { grid-area: lines; }
-.lp__note { grid-area: note; }
-.lp__summary { grid-area: summary; }
-.lp__transport { grid-area: transport; }
 
 .lp__head {
   display: flex;
@@ -281,16 +261,33 @@ body {
   text-transform: uppercase;
 }
 
+/* Taller window so more of the song is readable at once. */
 .lp__lines {
-  height: clamp(16rem, 34vh, 21rem);
+  height: clamp(26rem, 62vh, 38rem);
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
-  text-align: center;
   /* Head and tail room so the first and last lines can still reach the
      centre. Without it the closing line stays pinned against the faded
      bottom edge, which is exactly where the song lands. */
-  padding-block: clamp(4rem, 12vh, 7rem);
+  padding-block: clamp(7rem, 22vh, 12rem);
+}
+
+/* Each row pairs a line with its own note, so the note travels with the
+   line it belongs to instead of sitting in a rail that cannot say which
+   line it refers to. */
+.lp__row {
+  position: relative;
+  opacity: var(--lp-dim, 1);
+  transition: opacity 380ms ease-out;
+}
+
+/* The lyric column is inset from the right so notes have somewhere to
+   live. Notes are absolutely positioned inside that reserved space, so a
+   four-line note never pushes the lyric lines apart — the row stays as
+   tall as its line. */
+@media (min-width: 900px) {
+  .lp__row { padding-right: 40%; }
 }
 
 .lp__line {
@@ -298,68 +295,103 @@ body {
   font-weight: 500;
   line-height: 1.42;
   letter-spacing: -0.012em;
-  transition: color 340ms ease-out, opacity 340ms ease-out, text-shadow 340ms ease-out;
+  text-align: center;
+  transition: color 340ms ease-out, text-shadow 340ms ease-out;
 }
 
-.lp__line.is-current {
+.lp__row.is-current .lp__line {
   color: var(--live);
   text-shadow: 0 0 26px color-mix(in oklab, var(--live) 45%, transparent);
 }
 
-.lp__line.is-annotated .lp__line-text {
+.lp__row.is-annotated .lp__line {
   cursor: pointer;
-  border-bottom: 1px dotted color-mix(in oklab, var(--ink-2) 60%, transparent);
-  padding-bottom: 2px;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in oklab, var(--ink-2) 45%, transparent);
+  text-underline-offset: 6px;
 }
 
-.lp__line.is-annotated:hover .lp__line-text,
-.lp__line.is-pinned .lp__line-text {
-  border-bottom-color: var(--live);
+.lp__row.is-annotated:hover .lp__line {
+  text-decoration-color: var(--live);
 }
 
-/* The note rail. Sits beside the lyrics, holds its space, and explains
-   itself when nothing is annotated rather than collapsing to a gap. */
+/* Notes sit beside their own line and fade out as that line leaves the
+   focus zone, so commentary belongs to the passage being sung rather
+   than hanging around after it. Hidden entirely on narrow screens, where
+   there is no room for a second column. */
 .lp__note {
-  padding: var(--s-6);
-  border-radius: 18px;
-  border: 1px solid var(--hairline);
-  background: color-mix(in oklab, #15151b 62%, transparent);
-  transition: opacity 300ms ease-out, border-color 300ms ease-out;
+  display: none;
+  opacity: var(--lp-note-dim, 0);
+  pointer-events: none;
 }
 
 @media (min-width: 900px) {
   .lp__note {
-    position: sticky;
-    top: var(--s-8);
-    min-height: 13rem;
+    display: block;
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 36%;
+    padding-left: var(--s-6);
+    border-left: 1px solid color-mix(in oklab, var(--live) 35%, transparent);
+    /* Vertically centred on its own line, drifting in from the right as
+       it comes into focus and back out as the song moves on. */
+    transform: translateY(-50%) translateX(calc((1 - var(--lp-note-dim, 0)) * 0.75rem));
+    transition: opacity 500ms ease-out, transform 500ms ease-out;
   }
-}
-
-.lp__note.is-idle {
-  border-style: dashed;
-  border-color: color-mix(in oklab, var(--hairline) 80%, transparent);
 }
 
 .lp__note-label {
   display: block;
-  margin-bottom: var(--s-3);
+  margin-bottom: var(--s-2);
   color: var(--live);
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  transition: color 300ms ease-out;
 }
-
-.lp__note.is-idle .lp__note-label { color: var(--ink-3); }
 
 .lp__note-body {
   color: var(--ink-2);
-  font-size: var(--t-sm);
-  line-height: 1.7;
+  font-size: 0.875rem;
+  line-height: 1.65;
 }
 
-.lp__note.is-idle .lp__note-body { color: var(--ink-3); }
+/* ── Resume auto-scroll ────────────────────────────────────────────── */
+
+.lp__resume {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s-6);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 var(--s-6);
+  border: 1px solid color-mix(in oklab, var(--live) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, #0d0d12 92%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--live);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lp__resume:hover {
+  transform: translateX(-50%) translateY(-2px);
+}
+
+.lp__resume-arrow {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
 
 /* ── Song summary ──────────────────────────────────────────────────── */
 
