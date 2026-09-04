@@ -27,4 +27,5 @@ contextBridge.exposeInMainWorld('lyricsApi', {
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
   closeWindow: () => ipcRenderer.invoke('window:close'),
   toggleAlwaysOnTop: () => ipcRenderer.invoke('window:toggle-always-on-top'),
+  getAlwaysOnTop: () => ipcRenderer.invoke('window:get-always-on-top'),
 });

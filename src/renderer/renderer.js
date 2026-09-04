@@ -109,12 +109,22 @@ function fmtTime(ms) {
 
 // ── Window controls ─────────────────────────────────────────────────────
 
-els.pinBtn.addEventListener('click', async () => {
-  const { pinned } = await window.lyricsApi.toggleAlwaysOnTop();
+function paintPinState(pinned) {
   els.pinBtn.classList.toggle('active', pinned);
   els.pinBtn.setAttribute('aria-pressed', String(pinned));
   els.pinBtn.title = pinned ? 'Unpin from top' : 'Keep on top';
+}
+
+els.pinBtn.addEventListener('click', async () => {
+  const { pinned } = await window.lyricsApi.toggleAlwaysOnTop();
+  paintPinState(pinned);
 });
+
+// The window opens pinned by default (see window.js). The markup already
+// reflects that starting state, but asking main for the real value rather
+// than trusting a second hardcoded guess means the button can never drift
+// out of sync with the window it controls.
+window.lyricsApi.getAlwaysOnTop().then(({ pinned }) => paintPinState(pinned));
 els.minimizeBtn.addEventListener('click', () => window.lyricsApi.minimizeWindow());
 els.closeBtn.addEventListener('click', () => window.lyricsApi.closeWindow());
 

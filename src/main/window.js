@@ -29,9 +29,11 @@ function createMainWindow() {
     resizable: true,
     backgroundColor: '#121212',
     icon: ICON_PATH,
-    // alwaysOnTop starts off — the header has a pin toggle so this is the
-    // user's choice, not a hardcoded guess either way.
-    alwaysOnTop: false,
+    // Pinned by default: this is a companion popup meant to sit over
+    // whatever else is on screen while a song plays, not a normal document
+    // window. The header's pin toggle is still there for whoever wants
+    // it out of the way — this only changes the starting state.
+    alwaysOnTop: true,
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.cjs'),
       contextIsolation: true,
