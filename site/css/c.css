@@ -139,7 +139,9 @@ body {
 /* ── Hero ──────────────────────────────────────────────────────────── */
 
 .hero {
-  padding-block: clamp(3rem, 9vw, 7rem) var(--section);
+  /* No bottom padding: the stage follows immediately and carries its own
+     margin-top, so the two would otherwise compound into a dead gap. */
+  padding-block: clamp(3rem, 9vw, 6rem) 0;
   text-align: center;
 }
 
@@ -202,9 +204,16 @@ body {
 
 /* ── Player, floating rather than framed ───────────────────────────── */
 
+/* The stage runs wider than the reading column so the lyrics and their
+   context notes can sit side by side. */
+.stage-wrap {
+  width: min(100% - 2.5rem, 1240px);
+  margin-inline: auto;
+}
+
 .stage {
   margin-top: clamp(3rem, 7vw, 5.5rem);
-  padding: clamp(1.5rem, 4vw, 3rem);
+  padding: clamp(1.5rem, 4vw, 2.75rem);
   border: 1px solid var(--hairline);
   border-radius: 26px;
   background: color-mix(in oklab, #0b0b0f 78%, transparent);
@@ -212,13 +221,43 @@ body {
   text-align: left;
 }
 
+/* Two columns: lyrics carry the weight, notes take the rail. Collapses to
+   a single column below 900px, where a rail would squeeze both. */
+.lp {
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  grid-template-areas:
+    'head'
+    'lines'
+    'note'
+    'summary'
+    'transport';
+}
+
+@media (min-width: 900px) {
+  .lp {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-areas:
+      'head      head'
+      'lines     note'
+      'summary   note'
+      'transport transport';
+    align-items: start;
+  }
+}
+
+.lp__head { grid-area: head; }
+.lp__lines { grid-area: lines; }
+.lp__note { grid-area: note; }
+.lp__summary { grid-area: summary; }
+.lp__transport { grid-area: transport; }
+
 .lp__head {
   display: flex;
   align-items: center;
   gap: var(--s-3);
   padding-bottom: var(--s-6);
   border-bottom: 1px solid var(--hairline);
-  margin-bottom: var(--s-6);
 }
 
 .lp__art {
@@ -248,6 +287,10 @@ body {
   flex-direction: column;
   gap: var(--s-4);
   text-align: center;
+  /* Head and tail room so the first and last lines can still reach the
+     centre. Without it the closing line stays pinned against the faded
+     bottom edge, which is exactly where the song lands. */
+  padding-block: clamp(4rem, 12vh, 7rem);
 }
 
 .lp__line {
@@ -274,37 +317,122 @@ body {
   border-bottom-color: var(--live);
 }
 
+/* The note rail. Sits beside the lyrics, holds its space, and explains
+   itself when nothing is annotated rather than collapsing to a gap. */
 .lp__note {
-  margin-top: var(--s-6);
-  padding: var(--s-4) var(--s-6);
-  border-radius: 16px;
-  background: color-mix(in oklab, #15151b 74%, transparent);
-  text-align: center;
+  padding: var(--s-6);
+  border-radius: 18px;
+  border: 1px solid var(--hairline);
+  background: color-mix(in oklab, #15151b 62%, transparent);
+  transition: opacity 300ms ease-out, border-color 300ms ease-out;
+}
+
+@media (min-width: 900px) {
+  .lp__note {
+    position: sticky;
+    top: var(--s-8);
+    min-height: 13rem;
+  }
+}
+
+.lp__note.is-idle {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--hairline) 80%, transparent);
 }
 
 .lp__note-label {
   display: block;
-  margin-bottom: var(--s-2);
-  color: var(--ink-3);
+  margin-bottom: var(--s-3);
+  color: var(--live);
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  transition: color 300ms ease-out;
 }
+
+.lp__note.is-idle .lp__note-label { color: var(--ink-3); }
 
 .lp__note-body {
   color: var(--ink-2);
   font-size: var(--t-sm);
-  line-height: 1.65;
-  max-width: 62ch;
-  margin-inline: auto;
+  line-height: 1.7;
 }
+
+.lp__note.is-idle .lp__note-body { color: var(--ink-3); }
+
+/* ── Song summary ──────────────────────────────────────────────────── */
+
+.lp__summary { align-self: start; }
+
+.lp__summary-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+  padding: 0 var(--s-6);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  transition: color 200ms ease-out, border-color 200ms ease-out;
+}
+
+.lp__summary-toggle:hover {
+  color: var(--ink);
+  border-color: color-mix(in oklab, var(--ink) 30%, transparent);
+}
+
+.lp__summary.is-open .lp__summary-toggle {
+  color: var(--live);
+  border-color: color-mix(in oklab, var(--live) 45%, transparent);
+}
+
+.lp__summary-chevron {
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lp__summary.is-open .lp__summary-chevron {
+  transform: translateY(1px) rotate(-135deg);
+}
+
+/* Height transition via grid rows: animates cleanly without a hard-coded
+   max-height that would clip longer summaries. */
+.lp__summary-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              opacity 240ms ease-out;
+  opacity: 0;
+}
+
+.lp__summary.is-open .lp__summary-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.lp__summary-body {
+  overflow: hidden;
+  margin-top: 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  line-height: 1.7;
+  max-width: 60ch;
+}
+
+.lp__summary.is-open .lp__summary-body { margin-top: var(--s-4); }
 
 .lp__transport {
   display: flex;
   align-items: center;
   gap: var(--s-4);
-  margin-top: var(--s-6);
   padding-top: var(--s-6);
   border-top: 1px solid var(--hairline);
 }

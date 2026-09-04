@@ -92,6 +92,11 @@ function currentLineIndex(lines, ms) {
  * @param {boolean}     [opts.showNotes=true]   surface context notes automatically
  * @param {boolean}     [opts.transport=true]   render the play/scrub bar
  * @param {number}      [opts.context=3]        lines of context kept either side
+ * @param {boolean}     [opts.summary=false]    render the song-summary toggle
+ * @param {string}      [opts.noteIdle]         placeholder shown in the note
+ *                                              area when no line is annotated;
+ *                                              only useful where the note has
+ *                                              reserved space (a side rail)
  */
 function mountLyricPlayer(el, opts = {}) {
   const {
@@ -99,7 +104,11 @@ function mountLyricPlayer(el, opts = {}) {
     showNotes = true,
     transport = true,
     context = 3,
+    summary = false,
+    noteIdle = '',
   } = opts;
+
+  const uid = `lp-${Math.random().toString(36).slice(2, 8)}`;
 
   const track = DEMO_TRACK;
 
@@ -132,7 +141,29 @@ function mountLyricPlayer(el, opts = {}) {
           .join('')}
       </div>
 
-      ${showNotes ? '<div class="lp__note" hidden><span class="lp__note-label">Context</span><p class="lp__note-body"></p></div>' : ''}
+      ${
+        showNotes
+          ? `<div class="lp__note"${noteIdle ? '' : ' hidden'}>
+               <span class="lp__note-label">Context</span>
+               <p class="lp__note-body">${noteIdle}</p>
+             </div>`
+          : ''
+      }
+
+      ${
+        summary
+          ? `<div class="lp__summary">
+               <button class="lp__summary-toggle" type="button"
+                       aria-expanded="false" aria-controls="${uid}-summary">
+                 <span>What this song is about</span>
+                 <span class="lp__summary-chevron" aria-hidden="true"></span>
+               </button>
+               <div class="lp__summary-panel" id="${uid}-summary">
+                 <p class="lp__summary-body">${track.summary}</p>
+               </div>
+             </div>`
+          : ''
+      }
 
       ${
         transport
@@ -163,11 +194,36 @@ function mountLyricPlayer(el, opts = {}) {
   let rafId = null;
   let pinnedNote = null;
 
+  const summaryEl = el.querySelector('.lp__summary');
+  const summaryToggle = el.querySelector('.lp__summary-toggle');
+  let summaryOpen = false;
+  let summaryWasAuto = false; // opened by the song ending, not by the user
+
+  function setSummary(open, auto) {
+    summaryOpen = open;
+    summaryWasAuto = open ? Boolean(auto) : false;
+    if (!summaryEl) return;
+    summaryEl.classList.toggle('is-open', open);
+    if (summaryToggle) summaryToggle.setAttribute('aria-expanded', String(open));
+  }
+
+  if (summaryToggle) {
+    // Available at any point in the track, not just at the end.
+    summaryToggle.addEventListener('click', () => setSummary(!summaryOpen, false));
+  }
+
   function renderNote(index) {
     if (!noteEl) return;
     const snippet = pinnedNote !== null ? findSnippet(track, pinnedNote) : findSnippet(track, index);
     if (snippet) {
       noteBody.textContent = snippet.note;
+      noteEl.classList.remove('is-idle');
+      noteEl.hidden = false;
+    } else if (noteIdle) {
+      // The note has reserved space (a side rail), so keep the slot filled
+      // and explain what will appear there rather than leaving a hole.
+      noteBody.textContent = noteIdle;
+      noteEl.classList.add('is-idle');
       noteEl.hidden = false;
     } else {
       noteEl.hidden = true;
@@ -195,6 +251,12 @@ function mountLyricPlayer(el, opts = {}) {
     }
 
     if (pinnedNote === null) renderNote(idx);
+
+    // Reaching the final line counts as the song ending: reveal the summary
+    // on its own, so it lands even if the listener never presses the button.
+    if (summaryEl && idx === lineEls.length - 1 && !summaryOpen) {
+      setSummary(true, true);
+    }
   }
 
   function frame(now) {
@@ -203,7 +265,14 @@ function mountLyricPlayer(el, opts = {}) {
     last = now;
 
     if (playing) {
+      const previous = elapsed;
       elapsed = (elapsed + delta) % track.loopMs;
+
+      // Loop restarted. Put an auto-revealed summary away again so the
+      // reveal is visible on the next pass, but leave one the listener
+      // opened deliberately alone.
+      if (elapsed < previous && summaryWasAuto) setSummary(false, false);
+
       setCurrent(currentLineIndex(track.lines, elapsed));
       if (fillEl) fillEl.style.width = `${(elapsed / track.loopMs) * 100}%`;
       if (elapsedEl) elapsedEl.textContent = fmtTime(elapsed);

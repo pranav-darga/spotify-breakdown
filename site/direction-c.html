@@ -41,6 +41,9 @@
       <a class="btn btn--ghost" href="demo.html">Try the demo</a>
     </div>
 
+  </section>
+
+  <section class="stage-wrap">
     <div class="stage">
       <div id="hero-player"></div>
     </div>
@@ -148,7 +151,11 @@
 
 <script src="js/lyric-engine.js"></script>
 <script>
-  window.LyricDemo.mount(document.getElementById('hero-player'), { context: 3 });
+  window.LyricDemo.mount(document.getElementById('hero-player'), {
+    context: 3,
+    summary: true,
+    noteIdle: 'Lines carrying a reference or an image are marked as they pass. This is where the note about them appears — or click any marked line to pull one up.',
+  });
 </script>
 
 </body>
