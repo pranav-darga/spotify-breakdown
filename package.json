@@ -4,7 +4,8 @@
   "description": "Desktop popup showing real-time synced lyrics for Spotify, with AI-generated context and summaries",
   "main": "src/main/main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "build:icon": "electron scripts/build-icon.js"
   },
   "dependencies": {
     "open": "^10.1.0",

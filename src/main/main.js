@@ -24,6 +24,14 @@ function launch() {
   });
 }
 
+// Windows groups taskbar buttons by Application User Model ID. Without an
+// explicit one the app inherits Electron's, so the window lands in a
+// generic Electron group and the icon does not follow it to a pinned
+// entry. Must be set before any window exists.
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.spotify-lyrics.desktop');
+}
+
 app.whenReady().then(() => {
   launch();
 
