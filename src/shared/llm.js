@@ -49,6 +49,36 @@ function extractText(res) {
   return block?.text ?? '';
 }
 
+// The prompt asks for a bare JSON object and the model mostly complies,
+// but it has come back wrapped in a ```json fence, which fails a plain
+// JSON.parse and burned both attempts. Parse defensively instead: try as
+// given, then unwrap a fence, then fall back to the outermost braces so a
+// stray preamble or sign-off cannot cost a whole generation.
+function parseJsonLoose(text) {
+  const trimmed = String(text).trim();
+
+  try {
+    return JSON.parse(trimmed);
+  } catch { /* fall through */ }
+
+  const unfenced = trimmed
+    .replace(/^```[a-zA-Z]*\s*/, '')
+    .replace(/\s*```$/, '')
+    .trim();
+
+  try {
+    return JSON.parse(unfenced);
+  } catch { /* fall through */ }
+
+  const first = unfenced.indexOf('{');
+  const last = unfenced.lastIndexOf('}');
+  if (first !== -1 && last > first) {
+    return JSON.parse(unfenced.slice(first, last + 1));
+  }
+
+  throw new SyntaxError('No JSON object found in model response');
+}
+
 // The prompt asks for plain prose, but a model can still slip markup into
 // a string — a real run came back with a literal "</br>" mid-sentence.
 // These strings are rendered with textContent, so anything like that
@@ -108,7 +138,7 @@ async function generateSongInsights({ trackName, artist, album, lines }) {
         messages: [{ role: 'user', content: buildUserPrompt({ trackName, artist, album, lines }) }],
       }), TIMEOUT_MS);
 
-      const parsed = JSON.parse(extractText(res));
+      const parsed = parseJsonLoose(extractText(res));
       const shaped = validateShape(parsed, lines.length);
       if (shaped) return shaped;
       throw new Error('Response JSON did not match the expected shape');
