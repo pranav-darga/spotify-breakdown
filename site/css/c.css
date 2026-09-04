@@ -625,10 +625,9 @@ body {
   font-size: 0.8125rem;
   font-weight: 400;
   line-height: 1.55;
-  /* Flows into columns instead of stopping at a measure cap and leaving
-     the rest of the band empty. */
-  column-width: 38ch;
-  column-gap: var(--s-8);
+  /* One paragraph filling the band. No measure cap: capping it left the
+     right half empty, and columns were worse. The small type keeps the
+     long line workable. */
   text-wrap: pretty;
 }
 

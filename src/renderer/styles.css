@@ -530,8 +530,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: rgb(255 255 255 / 0.88);
   font-size: var(--t-xs);
   line-height: 1.55;
-  column-width: 38ch;
-  column-gap: var(--s-6);
+  /* One paragraph filling the band. No measure cap: capping it left the
+     right half empty, and columns were worse. The small type keeps the
+     long line workable. */
   text-wrap: pretty;
 }
 
