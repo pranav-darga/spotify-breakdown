@@ -104,6 +104,30 @@ window.lyricsApi.onNothingPlaying(() => {
   showStatus('Nothing is currently playing on Spotify. Start a song and this will update automatically.');
 });
 
+function renderSummary(el, data) {
+  if (data.status === 'pending') {
+    el.textContent = 'Generating summary…';
+    el.classList.remove('hidden');
+  } else if (data.status === 'ready') {
+    el.textContent = data.text;
+    el.classList.remove('hidden');
+  } else {
+    // 'idle' (no lyrics), 'unavailable' (no API key), 'error' — none of
+    // these are worth cluttering the popup with; just hide the section.
+    el.classList.add('hidden');
+  }
+}
+
+window.lyricsApi.onSummaryUpdate((data) => {
+  renderSummary(els.summaryTop, data);
+  renderSummary(els.summaryBottom, data);
+});
+
+window.lyricsApi.onSnippetsUpdate((_data) => {
+  // Wired up to the UI (hover/click markers) in Phase 3 — the main
+  // process already emits this event, nothing to consume yet.
+});
+
 window.lyricsApi.onAuthPromptShow(() => {
   els.authError.classList.add('hidden');
   els.authOverlay.classList.remove('hidden');

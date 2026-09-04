@@ -7,7 +7,8 @@
     "start": "electron ."
   },
   "dependencies": {
-    "open": "^10.1.0"
+    "open": "^10.1.0",
+    "@anthropic-ai/sdk": "^0.32.0"
   },
   "devDependencies": {
     "electron": "^33.0.0"

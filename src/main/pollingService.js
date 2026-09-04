@@ -1,6 +1,8 @@
 const { getAccessToken, loadTokens, refreshAccessToken, saveTokens, authenticate } = require('../shared/auth.js');
 const { getCurrentlyPlaying } = require('../shared/spotify.js');
 const { fetchLyrics, parseLrc, getCurrentLineIndex } = require('../shared/lyrics.js');
+const { generateSongInsights, isLlmAvailable } = require('../shared/llm.js');
+const { hashLyrics, loadCachedInsights, saveCachedInsights } = require('../shared/cache.js');
 
 // 'open' is ESM-only, and this file is CommonJS (see the ESM/Electron
 // interop note in main.js) — load it lazily via dynamic import().
@@ -166,6 +168,60 @@ class PollingService {
       hasLyrics: this.hasLyrics,
       lines: this.lines,
     });
+
+    if (!this.hasLyrics) {
+      // Nothing to summarize/annotate — leave both sections in their
+      // default hidden 'idle' state rather than showing an error.
+      this.send('summary-update', { trackId, status: 'idle', text: null });
+      this.send('snippets-update', { trackId, status: 'idle', ranges: [] });
+      return;
+    }
+
+    this.generateInsights({ trackId, trackName, artist, album, rawLrc, lines: this.lines });
+  }
+
+  // Runs async, off the polling tick — lyrics are already showing by the
+  // time this resolves, so it never blocks the core lyrics UX.
+  async generateInsights({ trackId, trackName, artist, album, rawLrc, lines }) {
+    const lyricsHash = hashLyrics(rawLrc);
+    const cached = loadCachedInsights(trackId, lyricsHash);
+    if (cached) {
+      this.send('summary-update', { trackId, status: 'ready', text: cached.summary });
+      this.send('snippets-update', { trackId, status: 'ready', ranges: cached.snippets || [] });
+      return;
+    }
+
+    if (!isLlmAvailable()) {
+      this.send('summary-update', { trackId, status: 'unavailable', text: null });
+      this.send('snippets-update', { trackId, status: 'unavailable', ranges: [] });
+      return;
+    }
+
+    this.send('summary-update', { trackId, status: 'pending', text: null });
+    this.send('snippets-update', { trackId, status: 'pending', ranges: [] });
+
+    const insights = await generateSongInsights({ trackName, artist, album, lines });
+
+    // The track may have changed again while this call was in flight —
+    // don't overwrite a newer track's state with a stale response.
+    if (this.currentTrackId !== trackId) return;
+
+    if (!insights) {
+      this.send('summary-update', { trackId, status: 'error', text: null, error: 'Could not generate a summary.' });
+      this.send('snippets-update', { trackId, status: 'error', ranges: [], error: 'Could not generate context notes.' });
+      return;
+    }
+
+    saveCachedInsights(trackId, lyricsHash, {
+      summary: insights.summary,
+      snippets: insights.snippets,
+      artist,
+      trackName,
+      album,
+      rawLrc,
+    });
+    this.send('summary-update', { trackId, status: 'ready', text: insights.summary });
+    this.send('snippets-update', { trackId, status: 'ready', ranges: insights.snippets });
   }
 }
 
