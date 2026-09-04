@@ -1,0 +1,162 @@
+/* Shared reset + structural rules only.
+   All colour, type and spacing tokens live in each direction's own
+   stylesheet so the three read as genuinely different systems. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, p, figure, blockquote {
+  margin: 0;
+}
+
+img, svg, video {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+/* Visible focus everywhere — never remove without replacing. */
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.75rem 1.25rem;
+  transform: translateY(-120%);
+  z-index: 100;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* ── Lyric player: structure only ──────────────────────────────────── */
+
+.lp__lines {
+  overflow-y: auto;
+  scrollbar-width: none;
+  /* Required: the engine centres the current line using child.offsetTop,
+     which is measured from the nearest *positioned* ancestor. Without
+     this the offsets resolve against some outer element and the list
+     scrolls past the line it is trying to centre. */
+  position: relative;
+  /* The list is a centred scroller, so lines at the edges are always
+     partially cut. Fading them out reads as intentional where a hard
+     clip reads as a layout bug — most visible where the type is large. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+
+.lp__lines::-webkit-scrollbar {
+  display: none;
+}
+
+.lp__line {
+  /* --lp-dim is driven by the engine; floor is 0.45 so lines stay legible
+     enough to read ahead of the current position. */
+  opacity: var(--lp-dim, 1);
+  /* Lyric lines are long and the type gets very large in some directions.
+     Without these a line can refuse to wrap, set the container's
+     min-content width wider than the viewport, and push the whole page
+     into horizontal overflow. */
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Play / pause glyph. Geometry lives here so all four stylesheets share
+   one correct implementation; directions control only size and colour.
+   Two bars while playing, one triangle when paused. */
+.lp__play-icon {
+  position: relative;
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.lp__play-icon::before,
+.lp__play-icon::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 3.5px;
+  height: 12px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.lp__play-icon::before { left: 0.5px; }
+.lp__play-icon::after { right: 0.5px; }
+
+.lp__play.is-paused .lp__play-icon::after { display: none; }
+
+.lp__play.is-paused .lp__play-icon::before {
+  left: 2px; /* optical centring: triangles read left-heavy when centred */
+  width: 0;
+  height: 0;
+  background: transparent;
+  border-radius: 0;
+  border-left: 11px solid currentColor;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+
+.lp__bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.lp__fill {
+  height: 100%;
+  width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

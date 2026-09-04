@@ -1,0 +1,541 @@
+/* Direction A — "Now Playing"
+   Player-native. Composed like the host application the app lives beside:
+   near-black canvas, elevated surfaces, a single confident green accent,
+   and the product's own window chrome as the hero object. */
+
+:root {
+  --bg: #0c0c0d;
+  --surface: #161618;
+  --surface-2: #1e1e21;
+  --hairline: #2a2a2e;
+  --ink: #f4f4f5;
+  --ink-dim: #a7a7ad;
+  --accent: #1db954;
+  --accent-ink: #04140a;
+
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-6: 1.5rem;
+  --s-8: 2rem;
+  --s-12: 3rem;
+  --s-16: 4rem;
+  --s-24: 6rem;
+  --section: clamp(4.5rem, 9vw, 8rem);
+
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 20px;
+
+  --font: 'Satoshi', ui-sans-serif, -apple-system, 'Segoe UI', system-ui, sans-serif;
+
+  /* 1.28 ratio, bounded so the max never exceeds ~2.2x the min */
+  --t-display: clamp(2.75rem, 6.2vw, 5.25rem);
+  --t-h2: clamp(1.85rem, 3.4vw, 2.9rem);
+  --t-h3: 1.3rem;
+  --t-body: 1.0625rem;
+  --t-sm: 0.9375rem;
+  --t-xs: 0.8125rem;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--t-body);
+  /* Light-on-dark compensation: looser leading, a touch of tracking. */
+  line-height: 1.68;
+  letter-spacing: 0.011em;
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 1120px);
+  margin-inline: auto;
+}
+
+/* ── Nav ───────────────────────────────────────────────────────────── */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in oklab, var(--bg) 88%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.nav__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-8);
+  height: 66px;
+}
+
+.nav__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  margin-right: auto;
+}
+
+.nav__mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.nav__links {
+  display: flex;
+  align-items: center;
+  gap: var(--s-6);
+  font-size: var(--t-sm);
+}
+
+.nav__links a {
+  color: var(--ink-dim);
+  text-decoration: none;
+  padding: var(--s-2) 0;
+  transition: color 160ms ease-out;
+}
+
+.nav__links a:hover,
+.nav__links a[aria-current='page'] {
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  .nav__links .nav__hide-sm { display: none; }
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 48px;
+  padding: 0 var(--s-6);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  text-decoration: none;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              background-color 180ms ease-out,
+              border-color 180ms ease-out;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn--primary:hover {
+  background: color-mix(in oklab, var(--accent) 88%, white);
+  transform: translateY(-1px);
+}
+
+.btn--ghost {
+  border-color: var(--hairline);
+  color: var(--ink);
+}
+
+.btn--ghost:hover {
+  border-color: var(--ink-dim);
+  transform: translateY(-1px);
+}
+
+/* ── Hero ──────────────────────────────────────────────────────────── */
+
+.hero {
+  padding-block: clamp(3.5rem, 7vw, 6rem) var(--section);
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 4.5rem);
+  grid-template-columns: 1fr;
+  align-items: center;
+}
+
+@media (min-width: 940px) {
+  .hero {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  }
+}
+
+.hero__title {
+  font-size: var(--t-display);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.hero__title em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.hero__lede {
+  margin-top: var(--s-6);
+  max-width: 46ch;
+  color: var(--ink-dim);
+  font-size: 1.125rem;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-8);
+}
+
+.hero__meta {
+  margin-top: var(--s-6);
+  color: var(--ink-dim);
+  font-size: var(--t-xs);
+  letter-spacing: 0.01em;
+}
+
+/* ── App window mock (the hero object) ─────────────────────────────── */
+
+.window {
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.9),
+              0 0 0 1px rgb(255 255 255 / 0.02) inset;
+}
+
+.window__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-2);
+}
+
+.window__name {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--ink-dim);
+  letter-spacing: 0.02em;
+  margin-right: auto;
+}
+
+.window__dots {
+  display: flex;
+  gap: var(--s-2);
+  color: var(--ink-dim);
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+}
+
+.window__body {
+  padding: var(--s-6);
+}
+
+/* ── Lyric player ──────────────────────────────────────────────────── */
+
+.lp__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-6);
+}
+
+.lp__art {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-sm);
+  flex-shrink: 0;
+  background:
+    radial-gradient(120% 120% at 20% 15%, #2f7d55 0%, transparent 60%),
+    linear-gradient(150deg, #14361f 0%, #0f1b2c 55%, #241033 100%);
+}
+
+.lp__meta { min-width: 0; }
+
+.lp__title {
+  font-weight: 700;
+  font-size: var(--t-sm);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lp__artist {
+  color: var(--ink-dim);
+  font-size: var(--t-xs);
+}
+
+.lp__badge {
+  margin-left: auto;
+  flex-shrink: 0;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  color: var(--ink-dim);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lp__lines {
+  height: 268px;
+  padding-block: var(--s-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.lp__line {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--ink);
+  transition: opacity 260ms ease-out, color 260ms ease-out;
+}
+
+.lp__line.is-current {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.lp__line.is-annotated .lp__line-text {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in oklab, var(--ink-dim) 70%, transparent);
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+.lp__line.is-annotated:hover .lp__line-text,
+.lp__line.is-pinned .lp__line-text {
+  text-decoration-color: var(--accent);
+}
+
+.lp__note {
+  margin-top: var(--s-2);
+  padding: var(--s-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.lp__note-label {
+  display: block;
+  margin-bottom: var(--s-2);
+  color: var(--accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.lp__note-body {
+  color: var(--ink-dim);
+  font-size: var(--t-sm);
+  line-height: 1.62;
+}
+
+.lp__transport {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin-top: var(--s-6);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--hairline);
+}
+
+.lp__play {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.lp__bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--hairline);
+}
+
+.lp__fill {
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.lp__time {
+  color: var(--ink-dim);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Sections ──────────────────────────────────────────────────────── */
+
+.section {
+  padding-block: var(--section);
+  border-top: 1px solid var(--hairline);
+}
+
+.section__title {
+  font-size: var(--t-h2);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+  max-width: 20ch;
+}
+
+.section__lede {
+  margin-top: var(--s-4);
+  max-width: 62ch;
+  color: var(--ink-dim);
+}
+
+/* Asymmetric feature rows — deliberately not a grid of identical cards. */
+.feature {
+  display: grid;
+  gap: var(--s-6);
+  padding-block: var(--s-12);
+  border-bottom: 1px solid var(--hairline);
+  align-items: start;
+}
+
+.feature:last-of-type { border-bottom: 0; }
+
+@media (min-width: 860px) {
+  .feature {
+    grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-12);
+  }
+}
+
+.feature__tag {
+  color: var(--ink-dim);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding-top: 0.4rem;
+}
+
+.feature__head {
+  font-size: var(--t-h3);
+  font-weight: 800;
+  letter-spacing: -0.018em;
+  line-height: 1.28;
+}
+
+.feature__body {
+  color: var(--ink-dim);
+  max-width: 58ch;
+}
+
+.feature__body + .feature__body { margin-top: var(--s-3); }
+
+/* ── Setup: a genuine ordered sequence, so numbers are earned ──────── */
+
+.steps {
+  margin-top: var(--s-12);
+  display: grid;
+  gap: var(--s-6);
+  counter-reset: step;
+}
+
+@media (min-width: 800px) {
+  .steps { grid-template-columns: repeat(3, 1fr); gap: var(--s-8); }
+}
+
+.step {
+  padding-top: var(--s-4);
+  border-top: 2px solid var(--accent);
+}
+
+.step::before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero);
+  display: block;
+  margin-bottom: var(--s-3);
+  color: var(--accent);
+  font-size: var(--t-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.step h3 {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin-bottom: var(--s-2);
+}
+
+.step p {
+  color: var(--ink-dim);
+  font-size: var(--t-sm);
+}
+
+.step code {
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+  font-size: 0.85em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-12);
+}
+
+/* ── Footer ────────────────────────────────────────────────────────── */
+
+.footer {
+  padding-block: var(--s-12) var(--s-16);
+  border-top: 1px solid var(--hairline);
+  color: var(--ink-dim);
+  font-size: var(--t-sm);
+}
+
+.footer__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-6);
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.footer a { text-decoration: underline; text-underline-offset: 3px; }
+
+.footer__legal {
+  margin-top: var(--s-8);
+  padding-top: var(--s-6);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--t-xs);
+  max-width: 70ch;
+  line-height: 1.6;
+}

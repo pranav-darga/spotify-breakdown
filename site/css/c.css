@@ -1,0 +1,462 @@
+/* Direction C — "Immersive"
+   Atmospheric. Closer to a full-screen now-playing view than a webpage:
+   minimal chrome, generous air, and a slow ambient bloom behind the
+   content. This is the direction that lets colour past Spotify green —
+   the glow carries teal, violet and amber, so the palette belongs to the
+   song rather than to the streaming service. Blooms stay low-opacity so
+   the near-black base keeps text well above contrast minimums. */
+
+:root {
+  --bg: #070709;
+  --ink: #f2f1ef;
+  --ink-2: #a3a3a9;
+  --ink-3: #6a6a72;
+  --hairline: #1d1d22;
+
+  --glow-1: #17a06a;
+  --glow-2: #6d4bd3;
+  --glow-3: #c2703a;
+  --live: #4ade80;
+
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-6: 1.5rem;
+  --s-8: 2rem;
+  --s-12: 3rem;
+  --s-16: 4rem;
+  --s-24: 6rem;
+  --section: clamp(6rem, 12vw, 11rem);
+
+  --font: 'General Sans', ui-sans-serif, -apple-system, 'Segoe UI', system-ui, sans-serif;
+
+  --t-display: clamp(2.5rem, 5.4vw, 4.5rem);
+  --t-h2: clamp(1.7rem, 3vw, 2.6rem);
+  --t-lyric: clamp(1.3rem, 2.1vw, 1.85rem);
+  --t-body: 1.0625rem;
+  --t-sm: 0.9375rem;
+  --t-xs: 0.8125rem;
+}
+
+body {
+  position: relative;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--t-body);
+  line-height: 1.72;
+  letter-spacing: 0.012em;
+  overflow-x: hidden;
+}
+
+/* Ambient bloom. Fixed, behind everything, drifting slowly. */
+.atmosphere {
+  position: fixed;
+  inset: -25vh -10vw;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(90px);
+  opacity: 0.5;
+}
+
+.atmosphere span {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+}
+
+.atmosphere span:nth-child(1) {
+  width: 46vw; height: 46vw;
+  top: 2%; left: 4%;
+  background: var(--glow-1);
+  animation: drift-a 26s ease-in-out infinite alternate;
+}
+
+.atmosphere span:nth-child(2) {
+  width: 38vw; height: 38vw;
+  top: 22%; right: 2%;
+  background: var(--glow-2);
+  animation: drift-b 32s ease-in-out infinite alternate;
+}
+
+.atmosphere span:nth-child(3) {
+  width: 30vw; height: 30vw;
+  bottom: 4%; left: 32%;
+  background: var(--glow-3);
+  opacity: 0.7;
+  animation: drift-c 38s ease-in-out infinite alternate;
+}
+
+@keyframes drift-a {
+  to { transform: translate3d(6vw, 8vh, 0) scale(1.14); }
+}
+@keyframes drift-b {
+  to { transform: translate3d(-7vw, 10vh, 0) scale(1.1); }
+}
+@keyframes drift-c {
+  to { transform: translate3d(5vw, -7vh, 0) scale(0.9); }
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 1060px);
+  margin-inline: auto;
+}
+
+/* ── Chrome (deliberately minimal) ─────────────────────────────────── */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-6);
+  padding-block: var(--s-6);
+  flex-wrap: wrap;
+}
+
+.topbar__brand {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+}
+
+.topbar__links {
+  display: flex;
+  gap: var(--s-6);
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+
+.topbar__links a {
+  text-decoration: none;
+  transition: color 160ms ease-out;
+}
+
+.topbar__links a:hover { color: var(--ink); }
+
+/* ── Hero ──────────────────────────────────────────────────────────── */
+
+.hero {
+  padding-block: clamp(3rem, 9vw, 7rem) var(--section);
+  text-align: center;
+}
+
+.hero__title {
+  font-size: var(--t-display);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+  max-width: 16ch;
+  margin-inline: auto;
+}
+
+.hero__lede {
+  margin: var(--s-6) auto 0;
+  max-width: 52ch;
+  color: var(--ink-2);
+  font-size: 1.125rem;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  justify-content: center;
+  margin-top: var(--s-8);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 var(--s-8);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              background-color 200ms ease-out, border-color 200ms ease-out;
+}
+
+.btn--primary {
+  background: var(--ink);
+  color: #0a0a0c;
+}
+
+.btn--primary:hover { transform: translateY(-2px); }
+
+.btn--ghost {
+  border-color: color-mix(in oklab, var(--ink) 24%, transparent);
+  color: var(--ink);
+}
+
+.btn--ghost:hover {
+  border-color: var(--ink);
+  transform: translateY(-2px);
+}
+
+/* ── Player, floating rather than framed ───────────────────────────── */
+
+.stage {
+  margin-top: clamp(3rem, 7vw, 5.5rem);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--hairline);
+  border-radius: 26px;
+  background: color-mix(in oklab, #0b0b0f 78%, transparent);
+  backdrop-filter: blur(24px);
+  text-align: left;
+}
+
+.lp__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-bottom: var(--s-6);
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: var(--s-6);
+}
+
+.lp__art {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background:
+    radial-gradient(120% 120% at 25% 12%, #2aa06d 0%, transparent 58%),
+    linear-gradient(155deg, #123227 0%, #171335 55%, #3a1f18 100%);
+}
+
+.lp__title { font-size: var(--t-sm); font-weight: 600; }
+.lp__artist { color: var(--ink-3); font-size: var(--t-xs); }
+
+.lp__badge {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lp__lines {
+  height: clamp(16rem, 34vh, 21rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  text-align: center;
+}
+
+.lp__line {
+  font-size: var(--t-lyric);
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: -0.012em;
+  transition: color 340ms ease-out, opacity 340ms ease-out, text-shadow 340ms ease-out;
+}
+
+.lp__line.is-current {
+  color: var(--live);
+  text-shadow: 0 0 26px color-mix(in oklab, var(--live) 45%, transparent);
+}
+
+.lp__line.is-annotated .lp__line-text {
+  cursor: pointer;
+  border-bottom: 1px dotted color-mix(in oklab, var(--ink-2) 60%, transparent);
+  padding-bottom: 2px;
+}
+
+.lp__line.is-annotated:hover .lp__line-text,
+.lp__line.is-pinned .lp__line-text {
+  border-bottom-color: var(--live);
+}
+
+.lp__note {
+  margin-top: var(--s-6);
+  padding: var(--s-4) var(--s-6);
+  border-radius: 16px;
+  background: color-mix(in oklab, #15151b 74%, transparent);
+  text-align: center;
+}
+
+.lp__note-label {
+  display: block;
+  margin-bottom: var(--s-2);
+  color: var(--ink-3);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.lp__note-body {
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  line-height: 1.65;
+  max-width: 62ch;
+  margin-inline: auto;
+}
+
+.lp__transport {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin-top: var(--s-6);
+  padding-top: var(--s-6);
+  border-top: 1px solid var(--hairline);
+}
+
+.lp__play {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 14%, transparent);
+  color: var(--ink);
+  transition: background-color 180ms ease-out;
+}
+
+.lp__play:hover { background: color-mix(in oklab, var(--ink) 24%, transparent); }
+
+.lp__bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 12%, transparent);
+}
+
+.lp__fill {
+  border-radius: 999px;
+  background: var(--live);
+}
+
+.lp__time {
+  color: var(--ink-3);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Sections ──────────────────────────────────────────────────────── */
+
+.section { padding-block: var(--section); }
+
+.section__title {
+  font-size: var(--t-h2);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.028em;
+  max-width: 20ch;
+  text-wrap: balance;
+}
+
+.section__lede {
+  margin-top: var(--s-4);
+  max-width: 60ch;
+  color: var(--ink-2);
+}
+
+/* Staggered rows rather than an even card grid. */
+.flow {
+  margin-top: var(--s-16);
+  display: grid;
+  gap: var(--s-16);
+}
+
+.flow__item { max-width: 60ch; }
+
+.flow__item:nth-child(2) { margin-inline-start: auto; }
+.flow__item:nth-child(3) { margin-inline: auto; }
+
+.flow__item h3 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  margin-bottom: var(--s-3);
+}
+
+.flow__item p { color: var(--ink-2); }
+
+.steps {
+  margin-top: var(--s-12);
+  display: grid;
+  gap: var(--s-8);
+  counter-reset: step;
+  max-width: 64ch;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr;
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.step::before {
+  counter-increment: step;
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.step h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin-bottom: var(--s-2);
+}
+
+.step p { color: var(--ink-2); font-size: var(--t-sm); }
+
+.step code {
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+  font-size: 0.85em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-12);
+}
+
+/* ── Footer ────────────────────────────────────────────────────────── */
+
+.footer {
+  padding-block: var(--s-12) var(--s-16);
+  border-top: 1px solid var(--hairline);
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+
+.footer__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-6);
+  justify-content: space-between;
+}
+
+.footer a { text-decoration: underline; text-underline-offset: 3px; }
+
+.footer__legal {
+  margin-top: var(--s-8);
+  padding-top: var(--s-6);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--t-xs);
+  max-width: 72ch;
+  line-height: 1.65;
+}

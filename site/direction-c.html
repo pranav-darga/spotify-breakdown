@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spotify Lyrics Sync — Direction C</title>
+<meta name="description" content="A desktop popup that follows your Spotify playback line by line, and explains what the words mean." />
+<link rel="preconnect" href="https://api.fontshare.com" />
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" />
+<link rel="stylesheet" href="css/base.css" />
+<link rel="stylesheet" href="css/c.css" />
+</head>
+<body>
+
+<div class="atmosphere" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<a class="skip-link btn btn--primary" href="#main">Skip to content</a>
+
+<div class="wrap">
+  <header class="topbar">
+    <a class="topbar__brand" href="index.html">Lyrics Sync</a>
+    <nav class="topbar__links" aria-label="Primary">
+      <a href="#what">What it does</a>
+      <a href="demo.html">Demo</a>
+      <a href="#setup">Set up</a>
+    </nav>
+  </header>
+</div>
+
+<main id="main">
+
+  <section class="wrap hero">
+    <h1 class="hero__title">Every line, right on time.</h1>
+    <p class="hero__lede">
+      A desktop popup that follows whatever you're playing on Spotify, keeping
+      the line you're hearing lit, and telling you what the words are reaching
+      for.
+    </p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="#setup">Set it up in 5 minutes</a>
+      <a class="btn btn--ghost" href="demo.html">Try the demo</a>
+    </div>
+
+    <div class="stage">
+      <div id="hero-player"></div>
+    </div>
+  </section>
+
+  <section class="wrap section" id="what">
+    <h2 class="section__title">Made for the way you already listen.</h2>
+    <p class="section__lede">
+      Music rarely gets your whole attention. This is built for the part of it
+      that does: the line that lands, the phrase you've never decoded.
+    </p>
+
+    <div class="flow">
+      <article class="flow__item">
+        <h3>It stays in step</h3>
+        <p>
+          Playback is checked every second and matched against time-stamped
+          lyrics, so the lit line is the one in your ears. Scroll to read ahead
+          and it stops following you; one click puts you back on the live line.
+        </p>
+      </article>
+
+      <article class="flow__item">
+        <h3>It fills in the gaps</h3>
+        <p>
+          Lines carrying a reference, an image or a piece of backstory get
+          marked as they pass. Open one and a short note explains what it's
+          reaching for, written against the whole lyric rather than a keyword.
+        </p>
+      </article>
+
+      <article class="flow__item">
+        <h3>It arrives already knowing the song</h3>
+        <p>
+          A read on what the track is about appears as it starts, then caches
+          per song. Come back tomorrow and it's there instantly, without asking
+          again.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap section" id="setup">
+    <h2 class="section__title">Five minutes, and only once.</h2>
+    <p class="section__lede">
+      The only friction is Spotify's: reading your playback state needs your own
+      developer credentials. They're free, and you set them up a single time.
+    </p>
+
+    <ol class="steps">
+      <li class="step">
+        <div>
+          <h3>Create a Spotify app</h3>
+          <p>
+            In the Spotify Developer Dashboard, create an app and set its
+            redirect URI to <code>http://127.0.0.1:8888/callback</code>, then
+            copy the client ID and secret.
+          </p>
+        </div>
+      </li>
+      <li class="step">
+        <div>
+          <h3>Add your keys</h3>
+          <p>
+            Put them in a <code>.env</code> file. Add an
+            <code>ANTHROPIC_API_KEY</code> if you want the context notes; the
+            lyrics work without one.
+          </p>
+        </div>
+      </li>
+      <li class="step">
+        <div>
+          <h3>Start it</h3>
+          <p>
+            Run <code>npm install</code>, then <code>npm start</code>. Log in
+            once in the window that opens, press play, and it follows from
+            there.
+          </p>
+        </div>
+      </li>
+    </ol>
+
+    <div class="actions">
+      <a class="btn btn--ghost" href="demo.html">See it working first</a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__grid">
+      <p>Spotify Lyrics Sync, a personal project by Pranav Darga.</p>
+      <p><a href="demo.html">Try the demo</a></p>
+    </div>
+    <p class="footer__legal">
+      Not affiliated with, endorsed by, or connected to Spotify AB. "Spotify" is
+      a trademark of Spotify AB, used here only to describe what this software
+      works with. Lyrics shown in the demo are an original sample written for
+      this page, not a real song. Synced lyrics in the app come from lrclib.net;
+      context notes are generated with Anthropic's Claude.
+    </p>
+  </div>
+</footer>
+
+<script src="js/lyric-engine.js"></script>
+<script>
+  window.LyricDemo.mount(document.getElementById('hero-player'), { context: 3 });
+</script>
+
+</body>
+</html>
