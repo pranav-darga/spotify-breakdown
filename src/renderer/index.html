@@ -32,16 +32,20 @@
 
     <p id="status-message" class="hidden"></p>
 
-    <main id="lyrics-container">
-      <div id="lyrics-lines"></div>
-      <div id="snippet-popover" class="hidden" role="tooltip"></div>
-    </main>
+    <div id="lyrics-wrapper">
+      <main id="lyrics-container">
+        <div id="lyrics-lines"></div>
+        <div id="snippet-popover" class="hidden" role="tooltip"></div>
+      </main>
+      <button id="jump-to-live-btn" class="hidden">Jump to live ↓</button>
+    </div>
 
     <div id="summary-bottom" class="summary hidden"></div>
 
     <div id="connection-banner" class="hidden"></div>
   </div>
 
+  <script src="scrollController.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

@@ -91,12 +91,23 @@ body {
   line-height: 1.5;
 }
 
-#lyrics-container {
+/* Non-scrolling wrapper so #jump-to-live-btn can stay pinned to the
+   visible viewport of the lyrics pane instead of scrolling away with the
+   content — an absolutely-positioned child of a *scrolling* container
+   moves with that container's content, not its viewport. */
+#lyrics-wrapper {
   flex: 1;
+  position: relative;
+  min-height: 0; /* let the scrollable child actually shrink within flex */
+  overflow: hidden;
+}
+
+#lyrics-container {
+  height: 100%;
   overflow-y: auto;
   padding: 24px 20px;
   scroll-behavior: smooth;
-  position: relative;
+  position: relative; /* anchors #snippet-popover, which SHOULD scroll with content */
 }
 
 #lyrics-container::-webkit-scrollbar {
@@ -150,6 +161,28 @@ body {
   color: var(--fg);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
   pointer-events: none;
+}
+
+/* ── Jump to live ───────────────────────────────────────────────────── */
+
+#jump-to-live-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--fg);
+  font-size: 0.78rem;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+#jump-to-live-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* ── Connection banner ──────────────────────────────────────────────── */

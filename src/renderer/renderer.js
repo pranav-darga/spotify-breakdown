@@ -19,6 +19,7 @@ const els = {
   lyricsContainer: document.getElementById('lyrics-container'),
   lyricsLines: document.getElementById('lyrics-lines'),
   snippetPopover: document.getElementById('snippet-popover'),
+  jumpToLiveBtn: document.getElementById('jump-to-live-btn'),
   summaryTop: document.getElementById('summary-top'),
   summaryBottom: document.getElementById('summary-bottom'),
   statusMessage: document.getElementById('status-message'),
@@ -28,6 +29,14 @@ const els = {
   authSubmitBtn: document.getElementById('auth-submit-btn'),
   authError: document.getElementById('auth-error'),
 };
+
+const scrollController = window.createScrollController(els.lyricsContainer);
+scrollController.onAutoFollowChange((following) => {
+  els.jumpToLiveBtn.classList.toggle('hidden', following);
+});
+els.jumpToLiveBtn.addEventListener('click', () => {
+  scrollController.jumpToLive(els.lyricsLines.children[state.currentLineIndex]);
+});
 
 function fmtTime(ms) {
   const s = Math.floor(ms / 1000);
@@ -64,8 +73,7 @@ function applyCurrentLineStyles() {
     el.classList.toggle('current', i === state.currentLineIndex);
     el.style.opacity = String(Math.max(0.25, 1 - dist * 0.12));
   }
-  const current = els.lyricsLines.children[state.currentLineIndex];
-  if (current) current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  scrollController.followLine(els.lyricsLines.children[state.currentLineIndex]);
 }
 
 // ── Context snippets (hover/click markers + popover) ──────────────────────
@@ -157,6 +165,7 @@ window.lyricsApi.onTrackChanged((data) => {
   state.currentLineIndex = -1;
   state.snippets = [];
   unpin();
+  scrollController.reset();
 
   els.trackName.textContent = data.trackName;
   els.trackArtist.textContent = data.artist;
@@ -186,6 +195,7 @@ window.lyricsApi.onNothingPlaying(() => {
   state.currentLineIndex = -1;
   state.snippets = [];
   unpin();
+  scrollController.reset();
 
   els.trackName.textContent = 'Nothing playing';
   els.trackArtist.textContent = '';
