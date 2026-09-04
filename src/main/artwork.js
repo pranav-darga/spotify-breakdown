@@ -39,14 +39,16 @@ function hslToHex(h, s, l) {
 }
 
 /**
- * The wash sits behind white text, so brightness is capped rather than
- * taken from the artwork directly: a pale cover would otherwise produce
- * a background the lyrics cannot be read against. Saturation is lifted a
- * little so muted covers still tint the window instead of turning it grey.
+ * The wash sits behind white lyrics, so lightness is imposed rather than
+ * taken from the artwork: a pale cover would otherwise leave the text
+ * unreadable.
+ *
+ * Saturation is only capped, never floored. Flooring it meant a
+ * greyscale sleeve was handed a colour it does not have — a black and
+ * white cover should produce a near-neutral window, not a tinted one.
  */
-function toWashColour(h, s, l, targetL) {
-  const saturation = Math.min(0.62, Math.max(0.28, s));
-  return hslToHex(h, saturation, targetL);
+function toWashColour(h, s, targetL) {
+  return hslToHex(h, Math.min(0.55, s), targetL);
 }
 
 async function extractPalette(url) {
@@ -68,7 +70,17 @@ async function extractPalette(url) {
 
   // Coarse histogram: 5 bits per channel is enough to group shades of the
   // same colour together without merging genuinely different ones.
+  //
+  // Every pixel is kept, including greys. An earlier version dropped
+  // anything under 0.15 saturation as "sleeve border or text", which on a
+  // black and white cover discarded the entire image, produced no palette
+  // at all, and left the window showing its colourful built-in default —
+  // the most colourful possible result for the least colourful art.
   const buckets = new Map();
+  let totalLightness = 0;
+  let totalSaturation = 0;
+  let sampled = 0;
+
   for (let i = 0; i + 3 < bitmap.length; i += 4) {
     const b = bitmap[i];
     const g = bitmap[i + 1];
@@ -77,9 +89,13 @@ async function extractPalette(url) {
     if (a < 128) continue;
 
     const { h, s, l } = rgbToHsl(r, g, b);
-    // Near-black, near-white and grey pixels make muddy backgrounds and
-    // are usually sleeve borders or text rather than the cover's colour.
-    if (l < 0.1 || l > 0.9 || s < 0.15) continue;
+    // Only the absolute extremes go: pure black and pure white carry no
+    // hue and would drag the average toward a colour the sleeve lacks.
+    if (l < 0.04 || l > 0.96) continue;
+
+    totalLightness += l;
+    totalSaturation += s;
+    sampled++;
 
     const key = `${r >> 3},${g >> 3},${b >> 3}`;
     const entry = buckets.get(key);
@@ -87,15 +103,26 @@ async function extractPalette(url) {
     else buckets.set(key, { count: 1, h, s, l });
   }
 
-  if (buckets.size === 0) return null;
+  if (sampled === 0 || buckets.size === 0) return null;
+
+  const meanLightness = totalLightness / sampled;
+  const meanSaturation = totalSaturation / sampled;
+
+  // A dark sleeve should give a dark window. Deriving the target from the
+  // cover's own lightness, rather than using one fixed value, is what
+  // makes a black and white cover read as black rather than mid-grey.
+  const depth = Math.min(0.30, Math.max(0.07, meanLightness * 0.55));
 
   const ranked = [...buckets.values()].sort((a, b) => b.count - a.count);
 
-  // Prefer hues that differ, so the three stops read as a gradient rather
-  // than three shades of one colour.
+  // Hue separation only helps when there are hues to separate. On a
+  // near-monochrome cover it would hunt for difference that is only
+  // sensor noise, so the most common tones are taken as they come.
+  const isMonochrome = meanSaturation < 0.12;
   const chosen = [];
   for (const candidate of ranked) {
     if (chosen.length === 3) break;
+    if (isMonochrome) { chosen.push(candidate); continue; }
     const tooClose = chosen.some(c => {
       const delta = Math.abs(c.h - candidate.h);
       return Math.min(delta, 1 - delta) < 0.06;
@@ -105,10 +132,10 @@ async function extractPalette(url) {
   while (chosen.length < 3 && ranked.length) chosen.push(ranked[chosen.length % ranked.length]);
 
   return {
-    wash1: toWashColour(chosen[0].h, chosen[0].s, chosen[0].l, 0.3),
-    wash2: toWashColour(chosen[1].h, chosen[1].s, chosen[1].l, 0.26),
-    wash3: toWashColour(chosen[2].h, chosen[2].s, chosen[2].l, 0.28),
-    base: toWashColour(chosen[0].h, Math.min(chosen[0].s, 0.4), chosen[0].l, 0.09),
+    wash1: toWashColour(chosen[0].h, chosen[0].s, depth),
+    wash2: toWashColour(chosen[1].h, chosen[1].s, depth * 0.88),
+    wash3: toWashColour(chosen[2].h, chosen[2].s, depth * 0.94),
+    base: toWashColour(chosen[0].h, chosen[0].s * 0.7, depth * 0.35),
   };
 }
 
