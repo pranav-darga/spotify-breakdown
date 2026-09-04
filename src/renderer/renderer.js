@@ -15,6 +15,7 @@ const state = {
   snippets: [],
   activeNoteIndex: -1,
   pinnedNoteIndex: null,
+  frozenNoteIndex: -1,
   autoFollow: true,
   summaryOpen: false,
   summaryWasAuto: false,
@@ -152,9 +153,9 @@ const breakFollow = () => {
   if (!state.hasLyrics) return;
   if (!state.autoFollow) return;
   clearPendingScroll();
+  // Hold whatever was on screen at the moment they took over.
+  state.frozenNoteIndex = state.activeNoteIndex;
   setAutoFollow(false);
-  // Re-resolve straight away so a playback-driven note closes as the
-  // reader starts scrolling, rather than lingering until the next line.
   applyNoteState();
 };
 els.linesEl.addEventListener('wheel', breakFollow, { passive: true });
@@ -166,6 +167,7 @@ els.linesEl.addEventListener('keydown', e => {
 
 els.resumeBtn.addEventListener('click', () => {
   state.pinnedNoteIndex = null;
+  state.frozenNoteIndex = -1;
   setAutoFollow(true);
   applyNoteState();
   scrollToRow(rowEls[state.currentLineIndex]);
@@ -342,8 +344,14 @@ function updateRelated() {
   let show;
   if (!hasItems || !state.hasLyrics) show = false;
   else if (!openNote) show = true;
-  else if (noteInFrame(openNote)) show = false;
-  else show = state.activeNoteIndex === noteEls.length - 1 || !state.playing;
+  else if (noteInFrame(openNote)) show = false; // never alongside a visible note
+  // The note is open but off screen. While following playback that is a
+  // brief gap between passages and the column stays empty; while the
+  // reader is scrolling it means they have moved past the note, so the
+  // column is genuinely free.
+  else show = !state.autoFollow
+    || state.activeNoteIndex === noteEls.length - 1
+    || !state.playing;
 
   els.relatedPanel.classList.toggle('is-visible', show);
 }
@@ -355,10 +363,10 @@ function resolveOpenNote() {
   if (state.pinnedNoteIndex !== null) return state.pinnedNoteIndex;
 
   // Once they scroll away they are reading the song, not following it.
-  // Notes tied to playback would drift through that view uninvited, so
-  // nothing opens on its own until auto-scroll resumes or a line is
-  // selected.
-  if (!state.autoFollow) return -1;
+  // Whatever note was showing stays showing and scrolls out of view with
+  // its own lines; playback does not open new ones behind their back as
+  // they pass other annotated passages.
+  if (!state.autoFollow) return state.frozenNoteIndex;
 
   let found = -1;
   state.snippets.forEach((s, i) => {
@@ -411,6 +419,7 @@ window.lyricsApi.onTrackChanged(data => {
   state.currentLineIndex = -1;
   state.snippets = [];
   state.pinnedNoteIndex = null;
+  state.frozenNoteIndex = -1;
   state.activeNoteIndex = -1;
   setAutoFollow(true);
   setSummary(false, false);

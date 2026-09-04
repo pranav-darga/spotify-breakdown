@@ -238,6 +238,9 @@ function mountLyricPlayer(el, opts = {}) {
   // playback-driven choice so an earlier note can be revisited while the
   // song carries on, and is cleared by resuming auto-scroll.
   let pinnedNoteIndex = null;
+  // The note showing when the reader took over scrolling; held so it can
+  // scroll out of view on its own rather than vanishing under them.
+  let frozenNoteIndex = -1;
 
   // ── Note placement ───────────────────────────────────────────────────
   // Each note is parked at the vertical midpoint of the whole range it
@@ -313,6 +316,7 @@ function mountLyricPlayer(el, opts = {}) {
 
   const breakFollow = () => {
     if (!autoFollow) return;
+    frozenNoteIndex = activeNoteIndex;
     // The reader's own position wins immediately over any scroll we had
     // in flight.
     clearPendingScroll();
@@ -335,6 +339,7 @@ function mountLyricPlayer(el, opts = {}) {
       // Resuming hands control back to playback, so any note the reader
       // picked is released along with the scroll lock.
       pinnedNoteIndex = null;
+      frozenNoteIndex = -1;
       setAutoFollow(true);
       applyNoteState();
       scrollToRow(rowEls[idx]);
@@ -407,6 +412,7 @@ function mountLyricPlayer(el, opts = {}) {
   function closeAllNotes() {
     noteEls.forEach(n => n.classList.remove('is-open'));
     activeNoteIndex = -1;
+    frozenNoteIndex = -1;
   }
 
   /** Is this note anywhere inside the scroller's visible band? */
@@ -439,7 +445,7 @@ function mountLyricPlayer(el, opts = {}) {
       // Open but scrolled out of frame. Fill the column if this is the
       // last note of the song, or if playback is paused and so nothing
       // will scroll a note back into view on its own.
-      show = activeNoteIndex === noteEls.length - 1 || !playing;
+      show = !autoFollow || activeNoteIndex === noteEls.length - 1 || !playing;
     }
 
     idleEl.classList.toggle('is-visible', show);
@@ -451,9 +457,10 @@ function mountLyricPlayer(el, opts = {}) {
     if (pinnedNoteIndex !== null) return pinnedNoteIndex;
 
     // Once they scroll away they are reading the song rather than
-    // following it, so nothing opens on its own until auto-scroll
-    // resumes or a line is selected.
-    if (!autoFollow) return -1;
+    // following it. Whatever note was showing stays showing and scrolls
+    // out of view with its own lines; playback does not open new ones
+    // behind their back as they pass other annotated passages.
+    if (!autoFollow) return frozenNoteIndex;
 
     let found = -1;
     track.snippets.forEach((s, i) => {
