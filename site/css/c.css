@@ -267,10 +267,12 @@ body {
   padding-block: clamp(4rem, 16vh, 9rem);
 }
 
+/* The dim lives on the line, never on the row. A row's opacity would
+   multiply into its note, so a note covering several lines faded the
+   moment playback moved past the first of them — even though the passage
+   it describes was still being sung. */
 .lp__row {
   position: relative;
-  opacity: var(--lp-dim, 1);
-  transition: opacity 420ms ease-out;
 }
 
 /* Column split. Both sides are inset from the stage edges, and the lyric
@@ -295,7 +297,8 @@ body {
   letter-spacing: -0.021em;
   color: #fff;
   text-align: left;
-  transition: color 340ms ease-out;
+  opacity: var(--lp-dim, 1);
+  transition: color 340ms ease-out, opacity 420ms ease-out;
 }
 
 /* Barely-there marker: the note appearing alongside is the real signal
@@ -364,13 +367,67 @@ body {
   .lp__idle.is-visible { opacity: 1; }
 }
 
-.lp__idle .lp__note-label { color: rgb(255 255 255 / 0.32); }
+.lp__idle .lp__note-label { color: rgb(255 255 255 / 0.42); }
 
-.lp__idle-body {
-  color: rgb(255 255 255 / 0.42);
+.lp__related {
+  list-style: none;
+  margin: var(--s-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+
+.lp__related-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.lp__related-art {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+}
+
+/* Each sleeve gets its own colour so the list reads as four records
+   rather than four repetitions of one. */
+.lp__related-item:nth-child(1) .lp__related-art {
+  background: linear-gradient(145deg, #2b6f52 0%, #14324a 100%);
+}
+.lp__related-item:nth-child(2) .lp__related-art {
+  background: linear-gradient(145deg, #4a3a7a 0%, #1d1630 100%);
+}
+.lp__related-item:nth-child(3) .lp__related-art {
+  background: linear-gradient(145deg, #9c5636 0%, #3a1d1a 100%);
+}
+.lp__related-item:nth-child(4) .lp__related-art {
+  background: linear-gradient(145deg, #37607a 0%, #16222e 100%);
+}
+
+.lp__related-text {
+  min-width: 0;
+  display: grid;
+}
+
+.lp__related-title {
+  color: rgb(255 255 255 / 0.9);
   font-size: 0.8125rem;
-  line-height: 1.55;
-  max-width: 32ch;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lp__related-meta {
+  color: rgb(255 255 255 / 0.5);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .lp__note-label {

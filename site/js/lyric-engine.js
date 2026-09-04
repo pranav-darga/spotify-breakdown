@@ -65,6 +65,15 @@ const DEMO_TRACK = {
       note: 'The line inverts the one before it. Having claimed the small hours as a possession, the narrator immediately admits the possession runs the other way.',
     },
   ],
+  // Shown in the note column between notes. In the real app these would
+  // come from Spotify's album-tracks and artist-top-tracks endpoints;
+  // here they are part of the same fiction as the track itself.
+  related: [
+    { title: 'Hold the Signal', meta: 'Next on Small Hours' },
+    { title: 'Quarter to Nothing', meta: 'Sable Vane · 2023' },
+    { title: 'Amber Hour', meta: 'Sable Vane · 2022' },
+    { title: 'Cassette Sunday', meta: 'Sable Vane · 2021' },
+  ],
   summary:
     'A song about the particular clarity of being awake when no one else is. It moves through an empty city at four in the morning, treating solitude as something chosen and comforting, then quietly reverses that in the final line — the narrator is not keeping the small hours so much as being kept by them.',
 };
@@ -161,8 +170,17 @@ function mountLyricPlayer(el, opts = {}) {
         </div>
 
         <aside class="lp__idle">
-          <span class="lp__note-label">Context</span>
-          <p class="lp__idle-body"></p>
+          <span class="lp__note-label">Other songs like this</span>
+          <ul class="lp__related">
+            ${track.related.map(item => `
+              <li class="lp__related-item">
+                <span class="lp__related-art" aria-hidden="true"></span>
+                <span class="lp__related-text">
+                  <span class="lp__related-title">${escapeHtml(item.title)}</span>
+                  <span class="lp__related-meta">${escapeHtml(item.meta)}</span>
+                </span>
+              </li>`).join('')}
+          </ul>
         </aside>
 
         <button class="lp__resume" type="button" hidden>
@@ -204,7 +222,6 @@ function mountLyricPlayer(el, opts = {}) {
   const rowEls = [...el.querySelectorAll('.lp__row')];
   const resumeBtn = el.querySelector('.lp__resume');
   const idleEl = el.querySelector('.lp__idle');
-  const idleBody = el.querySelector('.lp__idle-body');
   const fillEl = el.querySelector('.lp__fill');
   const elapsedEl = el.querySelector('.lp__elapsed');
   const playBtn = el.querySelector('.lp__play');
@@ -303,19 +320,9 @@ function mountLyricPlayer(el, opts = {}) {
       row.classList.toggle('is-note-visible', isActiveNote);
     });
 
-    // Keep the note column occupied between notes: an empty half of the
-    // player reads as something failing to load rather than as breathing
-    // room. The placeholder says what the column is for and when the next
-    // note lands, so the wait is legible.
-    if (idleEl) {
-      idleEl.classList.toggle('is-visible', !active);
-      if (!active) {
-        const next = track.snippets.find(s => s.startLine > idx);
-        idleBody.textContent = next
-          ? `Notes land here when a line has something worth unpacking. Next one in ${next.startLine - idx} line${next.startLine - idx === 1 ? '' : 's'}.`
-          : 'That was the last note in this song.';
-      }
-    }
+    // Between notes the column shows related listening rather than sitting
+    // empty, which would read as something failing to load.
+    if (idleEl) idleEl.classList.toggle('is-visible', !active);
 
     if (autoFollow) scrollToRow(rowEls[idx]);
 
