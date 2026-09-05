@@ -1,6 +1,7 @@
 const { getAccessToken, loadTokens, refreshAccessToken, saveTokens, authenticate } = require('../shared/auth.js');
 const { getCurrentlyPlaying, getRelatedTracks, pickImage } = require('../shared/spotify.js');
 const { fetchLyrics, parseLrc, getCurrentLineIndex } = require('../shared/lyrics.js');
+const { fetchGeniusLyrics } = require('../shared/genius.js');
 const { generateSongInsights, isLlmAvailable } = require('../shared/llm.js');
 const { hashLyrics, loadCachedInsights, saveCachedInsights } = require('../shared/cache.js');
 const { extractPalette } = require('./artwork.js');
@@ -39,6 +40,10 @@ class PollingService {
     this.currentTrackId = undefined;
     this.lines = null;
     this.hasLyrics = false;
+    // False when the words came from the Genius fallback, which has no
+    // timings — the renderer uses this to drop follow-along entirely
+    // rather than pretending to a position it cannot know.
+    this.synced = true;
     this.consecutiveFailures = 0;
     this.timer = null;
     this.stopped = false;
@@ -196,7 +201,11 @@ class PollingService {
       const correctedProgressMs = data.is_playing
         ? Math.min(progressMs + latencyMs, durationMs)
         : progressMs;
-      const currentLineIndex = this.lines ? getCurrentLineIndex(this.lines, correctedProgressMs) : -1;
+      // Unsynced lines carry no ms at all, so asking for a position in
+      // them would just return line 0 forever.
+      const currentLineIndex = this.lines && this.synced
+        ? getCurrentLineIndex(this.lines, correctedProgressMs)
+        : -1;
       this.send('progress-tick', {
         trackId,
         progressMs: correctedProgressMs,
@@ -261,10 +270,27 @@ class PollingService {
       })
       .catch(() => this.send('related-update', { trackId, related: [] }));
 
+    // Synced lyrics first — they are the whole point of the app. Genius
+    // is only consulted when lrclib has nothing, and costs the
+    // follow-along highlight, so it is never preferred over a real match.
     const rawLrc = await fetchLyrics(artist, trackName, album, durationMs);
-    const lines = rawLrc ? parseLrc(rawLrc) : null;
-    this.lines = lines && lines.length > 0 ? lines : null;
+    const syncedLines = rawLrc ? parseLrc(rawLrc) : null;
+
+    let lyricsText = rawLrc;
+    if (syncedLines && syncedLines.length > 0) {
+      this.lines = syncedLines;
+      this.synced = true;
+    } else {
+      // artistName is the primary artist; `artist` is every credited name
+      // joined, which matches far worse against Genius's own titles.
+      const genius = await fetchGeniusLyrics(artistName || artist, trackName);
+      if (this.currentTrackId !== trackId) return; // track moved on mid-fetch
+      this.lines = genius ? genius.lines : null;
+      this.synced = false;
+      lyricsText = genius ? genius.raw : null;
+    }
     this.hasLyrics = !!this.lines;
+    if (!this.hasLyrics) this.synced = true; // nothing to be unsynced about
 
     this.send('track-changed', {
       trackId,
@@ -274,6 +300,7 @@ class PollingService {
       albumImage,
       durationMs,
       hasLyrics: this.hasLyrics,
+      synced: this.synced,
       lines: this.lines,
     });
 
@@ -285,7 +312,10 @@ class PollingService {
       return;
     }
 
-    this.generateInsights({ trackId, trackName, artist, album, rawLrc, lines: this.lines });
+    // lyricsText is the LRC when synced and the plain Genius text when
+    // not — either way it is what the insights were actually generated
+    // against, which is what the cache key has to hash.
+    this.generateInsights({ trackId, trackName, artist, album, rawLrc: lyricsText, lines: this.lines });
   }
 
   // Runs async, off the polling tick — lyrics are already showing by the

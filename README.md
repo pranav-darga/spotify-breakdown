@@ -24,7 +24,7 @@ src/
   renderer/     The UI itself (HTML/CSS/JS). No Node access — sandboxed, contextIsolation on.
 ```
 
-**Data flow:** `main/pollingService.js` polls Spotify once a second, fetches synced lyrics from [lrclib.net](https://lrclib.net) when the track changes, and pushes state (`track-changed`, `progress-tick`, `nothing-playing`, etc.) to the renderer via `webContents.send`. The renderer (`src/renderer/renderer.js`) only renders what it's told — it never calls Spotify, lrclib, or (later) Claude directly.
+**Data flow:** `main/pollingService.js` polls Spotify once a second, fetches synced lyrics from [lrclib.net](https://lrclib.net) when the track changes (falling back to unsynced lyrics scraped from [Genius](https://genius.com) when lrclib has no timed version — the words and their AI context still work, follow-along does not), and pushes state (`track-changed`, `progress-tick`, `nothing-playing`, etc.) to the renderer via `webContents.send`. The renderer (`src/renderer/renderer.js`) only renders what it's told — it never calls Spotify, lrclib, or (later) Claude directly.
 
 **Auth:** Same Spotify OAuth Authorization Code flow as the original CLI, but the "paste the redirect URL" step now happens in an in-app overlay instead of a terminal prompt (`src/shared/auth.js#authenticate` takes `openUrl`/`promptForRedirectUrl` as injected callbacks so it isn't tied to a terminal). Tokens are cached in `.tokens.json` (gitignored) exactly as before.
 

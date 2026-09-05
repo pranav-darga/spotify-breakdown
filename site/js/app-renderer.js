@@ -24,6 +24,10 @@ const state = {
   trackId: null,
   lines: null,
   hasLyrics: false,
+  // Genius fallback lyrics have no timings. Everything that follows
+  // playback — the highlight, auto-scroll, the note that opens itself —
+  // is switched off when this is false, rather than guessing a position.
+  synced: true,
   currentLineIndex: -1,
   snippets: [],
   activeNoteIndex: -1,
@@ -52,6 +56,7 @@ const els = {
   summaryBody: document.getElementById('summary-body'),
   resumeBtn: document.getElementById('resume-btn'),
   resumePollingBtn: document.getElementById('resume-polling-btn'),
+  unsyncedNote: document.getElementById('unsynced-note'),
   analysing: document.getElementById('analysing'),
   progressFill: document.getElementById('progress-fill'),
   progressTime: document.getElementById('progress-time'),
@@ -163,7 +168,8 @@ function clearPendingScroll() {
 // with nothing able to put it away again.
 function setAutoFollow(next) {
   state.autoFollow = next;
-  els.resumeBtn.hidden = next || !state.hasLyrics;
+  // Nothing auto-scrolls without timings, so there is nothing to resume.
+  els.resumeBtn.hidden = next || !state.hasLyrics || !state.synced;
 }
 
 function scrollToRow(row) {
@@ -187,7 +193,9 @@ els.linesEl.addEventListener('scrollend', clearPendingScroll);
 const breakFollow = () => {
   // With no lyrics the pane is an empty box covering most of the window;
   // a stray press there must not arm a control that has nothing to do.
-  if (!state.hasLyrics) return;
+  // Unsynced lyrics never auto-scroll in the first place, so scrolling
+  // them is just reading, not taking over.
+  if (!state.hasLyrics || !state.synced) return;
   if (!state.autoFollow) return;
   clearPendingScroll();
   // Hold whatever was on screen at the moment they took over.
@@ -372,6 +380,14 @@ if ('ResizeObserver' in window) {
 
 function applyLineStyles() {
   rowEls.forEach((row, i) => {
+    // Without timings there is no current line, so the distance ramp
+    // would be dimming lines by nothing more than their position in the
+    // file. A flat sheet at full strength is the honest reading of it.
+    if (!state.synced) {
+      row.classList.remove('is-current');
+      row.querySelector('.lp__line').style.setProperty('--lp-dim', '1');
+      return;
+    }
     const dist = Math.abs(i - state.currentLineIndex);
     row.classList.toggle('is-current', i === state.currentLineIndex);
     // Only opacity signals position; the steep first step keeps a single
@@ -472,6 +488,14 @@ function shouldAutoOpenSummary() {
 }
 
 function selectNote(noteIndex) {
+  // Unsynced lyrics have no playback to open notes on their own and no
+  // "Resume auto-scroll" button to release a pinned one, so the passage
+  // itself has to be the way back out: clicking the open one closes it.
+  if (!state.synced && state.pinnedNoteIndex === noteIndex) {
+    state.pinnedNoteIndex = null;
+    applyNoteState();
+    return;
+  }
   state.pinnedNoteIndex = noteIndex;
   setAutoFollow(false);
   applyNoteState();
@@ -494,6 +518,8 @@ window.lyricsApi.onTrackChanged(data => {
   state.trackId = data.trackId;
   state.lines = data.lines;
   state.hasLyrics = data.hasLyrics;
+  // Absent on older payloads; treat that as synced so nothing regresses.
+  state.synced = data.synced !== false;
   state.currentLineIndex = -1;
   state.snippets = [];
   state.pinnedNoteIndex = null;
@@ -509,6 +535,7 @@ window.lyricsApi.onTrackChanged(data => {
   els.summaryBy.textContent = data.artist;
   els.summaryToggle.hidden = true;
   els.analysing.hidden = true;
+  els.unsyncedNote.hidden = state.synced || !data.hasLyrics;
 
   if (data.hasLyrics) {
     els.statusMessage.classList.add('hidden');
@@ -553,6 +580,7 @@ window.lyricsApi.onNothingPlaying(() => {
   els.relatedPanel.classList.remove('is-visible');
   els.summaryToggle.hidden = true;
   els.analysing.hidden = true;
+  els.unsyncedNote.hidden = true;
   setSummary(false, false);
   els.statusMessage.textContent = 'Nothing is currently playing on Spotify. Start a song and this will update automatically.';
   els.statusMessage.classList.remove('hidden');
@@ -631,7 +659,7 @@ function tickFrame() {
   const ratio = clock.durationMs ? Math.min(1, ms / clock.durationMs) : 0;
   els.progressFill.style.transform = `scaleX(${ratio})`;
 
-  if (state.hasLyrics) {
+  if (state.hasLyrics && state.synced) {
     const idx = lineIndexAt(ms);
     if (idx !== -1 && idx !== state.currentLineIndex) {
       state.currentLineIndex = idx;

@@ -128,6 +128,9 @@
         albumImage: track.albumImage,
         durationMs: track.durationMs,
         hasLyrics: true,
+        // The fixture carries timings, so this is the synced path — the
+        // Genius fallback's unsynced mode is an app-only state.
+        synced: true,
         lines: track.lines,
       });
       h.related({ trackId: track.trackId, related: track.related });
