@@ -98,6 +98,11 @@
     onAuthPromptShow: cb => { h.authShow = cb; },
     onAuthPromptHide: cb => { h.authHide = cb; },
     onConnectionIssue: cb => { h.conn = cb; },
+    // The scripted timeline never pauses, so pollingService's real
+    // "halted after 2 minutes paused" condition never arises here —
+    // registered anyway because app-renderer.js calls this
+    // unconditionally at load, same as every onX above.
+    onPollingHalted: cb => { h.pollingHalted = cb; },
 
     // Never exercised by the scripted timeline below, but still real
     // implementations rather than no-ops: app-renderer.js awaits these.
@@ -106,6 +111,7 @@
     closeWindow: async () => {},
     toggleAlwaysOnTop: async () => { pinned = !pinned; return { pinned }; },
     getAlwaysOnTop: async () => ({ pinned }),
+    resumePolling: async () => ({ resumed: false }),
   };
 
   // ── The stub Spotify + polling loop ──────────────────────────────────

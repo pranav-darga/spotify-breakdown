@@ -15,6 +15,15 @@ async function openBrowser(url) {
 const POLL_INTERVAL_MS = 1000;
 const IDLE_POLL_INTERVAL_MS = 3000;
 const MAX_CONSECUTIVE_FAILURES = 5;
+// A paused track still polls once a second (see tick()) so the UI can
+// catch the moment playback resumes. That stops paying off once the
+// pause has gone on this long — nothing is going to change on its own,
+// so polling halts entirely rather than continuing to call Spotify (and
+// therefore Anthropic, on the next track) for no reason. This is a
+// deliberate dead stop, not a slower interval: only the user clicking
+// "Resume polling" restarts it, matching what was asked for rather than
+// guessing at silently resuming the moment Spotify reports play again.
+const MAX_PAUSED_MS = 2 * 60 * 1000;
 
 // Owns the whole "what's playing right now" lifecycle: auth, the poll loop,
 // lyrics fetch/parse, and pushing state to the renderer over IPC. The
@@ -34,6 +43,18 @@ class PollingService {
     this.timer = null;
     this.stopped = false;
     this._authResolvers = [];
+
+    // Wall-clock timestamp of when the current pause began, or null while
+    // playing (or before anything has been observed). Date.now() rather
+    // than a tick count so a slow or delayed poll can't stretch the
+    // window out — the two minutes are real elapsed time paused, however
+    // many ticks that took.
+    this.pausedSince = null;
+    // True once MAX_PAUSED_MS has been reached and the loop has stopped
+    // scheduling itself. Distinct from `stopped`, which means the window
+    // closed — this halts polling while the app stays open, and only
+    // resumePolling() (wired to the renderer's button) restarts it.
+    this.halted = false;
 
     // Bridged into shared/auth.js's authenticate() as promptForRedirectUrl.
     // Shows the in-app auth overlay and waits for the renderer to invoke
@@ -83,6 +104,24 @@ class PollingService {
     this.timer = setTimeout(() => this.tick(), delay);
   }
 
+  // Stops the loop dead — no scheduleNext, so nothing calls Spotify (or,
+  // via onTrackChanged, Anthropic) again until the user asks for it.
+  haltForInactivity() {
+    this.halted = true;
+    this.send('polling-halted', { pausedMs: Date.now() - this.pausedSince });
+  }
+
+  // Wired to the renderer's "Resume polling" button (see ipc.js). Ticks
+  // immediately rather than just rescheduling, so clicking it doesn't
+  // sit through another silent second before anything happens.
+  resumePolling() {
+    if (!this.halted) return false;
+    this.halted = false;
+    this.pausedSince = null;
+    this.tick();
+    return true;
+  }
+
   async tick() {
     try {
       // Spotify's progress_ms describes the moment it handled the
@@ -125,6 +164,9 @@ class PollingService {
 
       if (trackId !== this.currentTrackId) {
         this.currentTrackId = trackId;
+        // A new track starts its own pause clock rather than inheriting
+        // however long the previous one had been sitting paused.
+        this.pausedSince = null;
         await this.onTrackChanged({
           trackId,
           trackName,
@@ -163,6 +205,16 @@ class PollingService {
         currentLineIndex,
         latencyMs,
       });
+
+      if (data.is_playing) {
+        this.pausedSince = null;
+      } else {
+        if (this.pausedSince === null) this.pausedSince = Date.now();
+        if (Date.now() - this.pausedSince >= MAX_PAUSED_MS) {
+          this.haltForInactivity();
+          return;
+        }
+      }
 
       this.scheduleNext(POLL_INTERVAL_MS);
     } catch (err) {

@@ -51,6 +51,7 @@ const els = {
   summaryBy: document.getElementById('summary-by'),
   summaryBody: document.getElementById('summary-body'),
   resumeBtn: document.getElementById('resume-btn'),
+  resumePollingBtn: document.getElementById('resume-polling-btn'),
   analysing: document.getElementById('analysing'),
   progressFill: document.getElementById('progress-fill'),
   progressTime: document.getElementById('progress-time'),
@@ -207,6 +208,22 @@ els.resumeBtn.addEventListener('click', () => {
   setAutoFollow(true);
   applyNoteState();
   scrollToRow(rowEls[state.currentLineIndex]);
+});
+
+// ── Polling halt after a long pause ─────────────────────────────────────
+// Distinct from the lyric-scroll "Resume auto-scroll" above: this is
+// about the network loop itself. After MAX_PAUSED_MS of Spotify reporting
+// the same paused track, pollingService stops polling entirely rather
+// than checking in on a song that isn't moving — nothing else brings it
+// back, by design, so the button hides itself immediately on click rather
+// than waiting on a round trip that won't happen until this fires again.
+els.resumePollingBtn.addEventListener('click', () => {
+  els.resumePollingBtn.hidden = true;
+  window.lyricsApi.resumePolling();
+});
+
+window.lyricsApi.onPollingHalted(() => {
+  els.resumePollingBtn.hidden = false;
 });
 
 // ── Rendering ───────────────────────────────────────────────────────────

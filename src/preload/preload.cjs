@@ -22,10 +22,12 @@ contextBridge.exposeInMainWorld('lyricsApi', {
   onAuthPromptShow: (cb) => subscribe('auth-prompt-show', cb),
   onAuthPromptHide: (cb) => subscribe('auth-prompt-hide', cb),
   onConnectionIssue: (cb) => subscribe('connection-issue', cb),
+  onPollingHalted: (cb) => subscribe('polling-halted', cb),
 
   submitAuthRedirectUrl: (url) => ipcRenderer.invoke('auth:submit-redirect-url', url),
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
   closeWindow: () => ipcRenderer.invoke('window:close'),
   toggleAlwaysOnTop: () => ipcRenderer.invoke('window:toggle-always-on-top'),
   getAlwaysOnTop: () => ipcRenderer.invoke('window:get-always-on-top'),
+  resumePolling: () => ipcRenderer.invoke('polling:resume'),
 });

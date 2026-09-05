@@ -30,6 +30,13 @@ function registerIpcHandlers({ pollingService, window }) {
   ipcMain.handle('window:get-always-on-top', () => {
     return { pinned: window.isAlwaysOnTop() };
   });
+
+  // "Resume polling" button, shown only after a long pause halts the
+  // loop entirely (see pollingService.js's MAX_PAUSED_MS).
+  ipcMain.handle('polling:resume', () => {
+    const resumed = pollingService.resumePolling();
+    return { resumed };
+  });
 }
 
 module.exports = { registerIpcHandlers };
