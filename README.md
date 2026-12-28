@@ -2,6 +2,8 @@
 
 A desktop popup that follows along with whatever you're listening to on Spotify — synced lyrics, an AI-generated summary of the song's meaning, and hover/click context notes on individual lines.
 
+**Site:** [pranav-darga.github.io/spotify-breakdown](https://pranav-darga.github.io/spotify-breakdown/) — an interactive in-page demo plus a step-by-step guide to running it locally.
+
 ## Status
 
 All 5 build phases are done:
