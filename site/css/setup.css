@@ -1,0 +1,130 @@
+/* Setup page — adds the documentation-specific pieces (code blocks,
+   checklists, FAQ) on top of a.css's shared tokens, nav, buttons and
+   .steps/.step component. */
+
+.setup {
+  padding-block: clamp(3rem, 7vw, 5rem) var(--s-24);
+}
+
+.setup__head {
+  max-width: 62ch;
+  padding-bottom: var(--s-12);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.setup__title {
+  font-size: clamp(2.1rem, 4vw, 3.1rem);
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+.setup__lede {
+  margin-top: var(--s-4);
+  color: var(--ink-dim);
+  font-size: 1.0625rem;
+}
+
+.setup__meta {
+  margin-top: var(--s-6);
+  color: var(--ink-dim);
+  font-size: var(--t-xs);
+  letter-spacing: 0.01em;
+}
+
+.setup__steps {
+  margin-top: var(--s-16);
+  margin-bottom: 0;
+}
+
+@media (min-width: 800px) {
+  .setup__steps { grid-template-columns: 1fr; gap: var(--s-16); }
+}
+
+.setup__steps .step p { max-width: 62ch; }
+
+.setup__checklist {
+  margin-top: var(--s-4);
+  display: grid;
+  gap: var(--s-2);
+  max-width: 62ch;
+  color: var(--ink-dim);
+  font-size: var(--t-sm);
+  padding-left: 1.2em;
+}
+
+.setup__checklist li { padding-left: var(--s-1); }
+
+.code {
+  margin-top: var(--s-4);
+  padding: var(--s-4) var(--s-6);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  overflow-x: auto;
+}
+
+.code code {
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--ink);
+  white-space: pre;
+}
+
+.setup__note {
+  margin-top: var(--s-3);
+  color: var(--ink-dim);
+  font-size: var(--t-sm);
+}
+
+code {
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+  font-size: 0.85em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.setup__help {
+  margin-top: var(--s-24);
+  padding-top: var(--s-12);
+  border-top: 1px solid var(--hairline);
+}
+
+.setup__help h2 {
+  font-size: var(--t-h2);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.setup__faq {
+  margin-top: var(--s-8);
+  display: grid;
+  gap: var(--s-8);
+}
+
+@media (min-width: 720px) {
+  .setup__faq { grid-template-columns: repeat(2, 1fr); gap: var(--s-8) var(--s-12); }
+}
+
+.setup__faq dt {
+  font-weight: 700;
+  font-size: var(--t-sm);
+  letter-spacing: -0.005em;
+}
+
+.setup__faq dd {
+  margin: var(--s-2) 0 0;
+  color: var(--ink-dim);
+  font-size: var(--t-sm);
+  max-width: 50ch;
+}
+
+.setup .cta-row {
+  margin-top: var(--s-16);
+  padding-top: var(--s-12);
+  border-top: 1px solid var(--hairline);
+}

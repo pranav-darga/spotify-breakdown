@@ -1,18 +1,14 @@
 /* Scoped port of src/renderer/styles.css — the desktop app's real
  * stylesheet — so the Demo tab's player is styled by the same rules as
- * the app, not a second stylesheet that can drift from it the way
- * css/c.css's old .lp__* treatment eventually did.
+ * the app, not a second stylesheet that can drift from it independently.
  *
  * Everything below is copied under the .appwin ancestor rather than onto
- * html/body/#app directly, for two reasons:
- *   1. the app's own selectors assume they own the whole document (body's
- *      background *is* the window), which would repaint the entire
- *      marketing page if applied unscoped here;
- *   2. c.css's older .lp__* rules are still loaded on this page for
- *      direction-c's hero preview, and scoping under .appwin — two
- *      classes, so higher specificity than c.css's bare .lp__* selectors
- *      — guarantees these rules win regardless of stylesheet order,
- *      without having to touch c.css at all.
+ * html/body/#app directly: the app's own selectors assume they own the
+ * whole document (body's background *is* the window), which would
+ * repaint the entire marketing page if applied unscoped here. a.css's
+ * own .lp__* rules style the lightweight hero-mini preview on index.html
+ * (js/lyric-engine.js) — a separate, simpler treatment that never shares
+ * a page with this one, so there's no collision to guard against.
  *
  * The app's two `min-width` breakpoints are ported as container queries
  * against .appwin's own width rather than media queries against the

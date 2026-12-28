@@ -3,156 +3,149 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Pick a direction — Spotify Lyrics Sync</title>
+<title>Spotify Lyrics Sync</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
 <link rel="alternate icon" href="favicon.ico" />
 <link rel="apple-touch-icon" href="assets/icon.png" />
-<meta name="description" content="Three design directions for the Spotify Lyrics Sync site, side by side." />
+<meta name="description" content="A desktop popup that follows your Spotify playback line by line, and explains what the words mean." />
 <link rel="preconnect" href="https://api.fontshare.com" />
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" />
 <link rel="stylesheet" href="css/base.css" />
-<style>
-  :root {
-    --bg: #0c0c0d;
-    --surface: #161618;
-    --hairline: #2a2a2e;
-    --ink: #f4f4f5;
-    --ink-dim: #a7a7ad;
-    --accent: #1db954;
-  }
-
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: 'Satoshi', ui-sans-serif, -apple-system, 'Segoe UI', system-ui, sans-serif;
-    font-size: 1.0625rem;
-    line-height: 1.68;
-    letter-spacing: 0.011em;
-  }
-
-  .wrap { width: min(100% - 2.5rem, 1000px); margin-inline: auto; }
-
-  .head { padding-block: 4.5rem 2.5rem; }
-
-  .head h1 {
-    font-size: clamp(2rem, 4vw, 3rem);
-    font-weight: 900;
-    line-height: 1.06;
-    letter-spacing: -0.032em;
-    text-wrap: balance;
-  }
-
-  .head p { margin-top: 1rem; max-width: 62ch; color: var(--ink-dim); }
-
-  .list { display: grid; gap: 1rem; padding-bottom: 2rem; }
-
-  .card {
-    display: grid;
-    gap: 0.5rem;
-    padding: 1.75rem;
-    border: 1px solid var(--hairline);
-    border-radius: 16px;
-    background: var(--surface);
-    text-decoration: none;
-    transition: border-color 180ms ease-out, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
-
-  .card__key {
-    color: var(--accent);
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  .card h2 { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
-  .card p { color: var(--ink-dim); font-size: 0.9375rem; max-width: 68ch; }
-  .card dl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--ink-dim); }
-  .card dt { font-weight: 700; color: var(--ink); display: inline; }
-  .card dd { display: inline; margin: 0 0 0 0.35rem; }
-  .card div { display: inline-block; }
-
-  .aside {
-    margin-block: 1rem 5rem;
-    padding: 1.25rem 1.5rem;
-    border: 1px solid var(--hairline);
-    border-radius: 14px;
-    color: var(--ink-dim);
-    font-size: 0.9375rem;
-    max-width: 72ch;
-  }
-
-  .aside a { color: var(--ink); }
-</style>
+<link rel="stylesheet" href="css/a.css" />
 </head>
 <body>
 
-<main class="wrap">
-  <div class="head">
-    <h1>Three directions. Pick one.</h1>
-    <p>
-      All three share the same copy, the same running demo, and the same
-      structure. What changes is the visual language: how the page is composed,
-      how much colour it spends, and how big the type gets. Open each, let the
-      demo run for a few seconds, then choose the one that feels right.
+<a class="skip-link btn btn--primary" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav__inner">
+    <a class="nav__brand" href="index.html">
+      <span class="nav__mark" aria-hidden="true">L</span>
+      Lyrics Sync
+    </a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="#what" class="nav__hide-sm">What it does</a>
+      <a href="demo.html">Demo</a>
+      <a href="setup.html">Set up</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="wrap hero">
+    <div>
+      <h1 class="hero__title">Every line, <em>right on time.</em></h1>
+      <p class="hero__lede">
+        A desktop popup that follows whatever you're playing on Spotify. Lyrics
+        arrive exactly in time with the song, and a note explains what the words
+        are actually about.
+      </p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="setup.html">Set it up in 5 minutes</a>
+        <a class="btn btn--ghost" href="demo.html">Try the demo →</a>
+      </div>
+      <p class="hero__meta">Runs on Windows, macOS and Linux · Free · Needs a Spotify account</p>
+    </div>
+
+    <div class="window">
+      <div class="window__bar">
+        <p class="window__name">Spotify Lyrics Sync</p>
+        <p class="window__dots" aria-hidden="true">— ✕</p>
+      </div>
+      <div class="window__body">
+        <div id="hero-player"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section" id="what">
+    <h2 class="section__title">Three things happen while a song plays.</h2>
+    <p class="section__lede">
+      No tabbing away to a lyrics site, no pausing to look something up. The
+      window sits beside your music and keeps up on its own.
+    </p>
+
+    <div class="feature">
+      <p class="feature__tag">In time</p>
+      <div>
+        <h3 class="feature__head">Lyrics that track the song, not the page</h3>
+      </div>
+      <div>
+        <p class="feature__body">
+          The app checks what's playing once a second and matches it against
+          time-stamped lyrics, so the current line is always the one you're
+          hearing. Scroll away to read ahead and it stops following; a single
+          click puts you back on the live line.
+        </p>
+      </div>
+    </div>
+
+    <div class="feature">
+      <p class="feature__tag">In context</p>
+      <div>
+        <h3 class="feature__head">The lines you never quite understood</h3>
+      </div>
+      <div>
+        <p class="feature__body">
+          Lines carrying a reference, a metaphor or a piece of backstory are
+          marked as they pass. Hover or click one and a short note explains what
+          it's pointing at, written by Claude against the whole lyric rather
+          than a keyword lookup.
+        </p>
+      </div>
+    </div>
+
+    <div class="feature">
+      <p class="feature__tag">In full</p>
+      <div>
+        <h3 class="feature__head">A read on the song before the first chorus</h3>
+      </div>
+      <div>
+        <p class="feature__body">
+          When a track starts, a summary of what the song is about appears above
+          and below the lyrics. It's generated once, then cached per track — play
+          it again tomorrow and it loads instantly without another API call.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section" id="setup-teaser">
+    <h2 class="section__title">Running it takes about five minutes.</h2>
+    <p class="section__lede">
+      The one piece of friction is Spotify's: reading your playback state needs
+      your own free developer credentials. The full walkthrough, env file and
+      all, is on its own page.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn--primary" href="setup.html">See the full setup guide →</a>
+      <a class="btn btn--ghost" href="demo.html">See it working first</a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__grid">
+      <p>Spotify Lyrics Sync — a personal project by Pranav Darga.</p>
+      <p><a href="https://github.com/pranav-darga/spotify-breakdown">View on GitHub</a> · <a href="demo.html">Try the demo</a></p>
+    </div>
+    <p class="footer__legal">
+      Not affiliated with, endorsed by, or connected to Spotify AB. "Spotify" is
+      a trademark of Spotify AB, used here only to describe what this software
+      works with. Lyrics shown in the demo are an original sample written for
+      this page, not a real song. Synced lyrics in the app are sourced from
+      lrclib.net; context notes are generated with Anthropic's Claude.
     </p>
   </div>
+</footer>
 
-  <div class="list">
-    <a class="card" href="direction-a.html">
-      <span class="card__key">Direction A</span>
-      <h2>Now Playing</h2>
-      <p>
-        Composed like the app's host: near-black canvas, elevated panels, a
-        single green accent, and the product's own window chrome as the hero
-        object. The most literal read of "similar to Spotify's UI".
-      </p>
-      <dl>
-        <div><dt>Type</dt><dd>Satoshi</dd></div>
-        <div><dt>Colour</dt><dd>Restrained, one accent</dd></div>
-        <div><dt>Feels like</dt><dd>A product page</dd></div>
-      </dl>
-    </a>
-
-    <a class="card" href="direction-b.html">
-      <span class="card__key">Direction B</span>
-      <h2>Lyric Sheet</h2>
-      <p>
-        The lyrics are the design. Poster-scale type fills the page and the
-        accent is spent on exactly one thing: the line currently playing. Flat
-        surfaces, no panels, closer to an album insert than a website.
-      </p>
-      <dl>
-        <div><dt>Type</dt><dd>Cabinet Grotesk, large</dd></div>
-        <div><dt>Colour</dt><dd>Near-black, accent on the live line only</dd></div>
-        <div><dt>Feels like</dt><dd>A printed lyric sheet</dd></div>
-      </dl>
-    </a>
-
-    <a class="card" href="direction-c.html">
-      <span class="card__key">Direction C</span>
-      <h2>Immersive</h2>
-      <p>
-        Minimal chrome, generous air, and a slow ambient bloom behind
-        everything. The one direction that lets colour past Spotify green, so
-        the palette belongs to the song rather than the streaming service.
-      </p>
-      <dl>
-        <div><dt>Type</dt><dd>General Sans</dd></div>
-        <div><dt>Colour</dt><dd>Atmospheric, multi-hue glow</dd></div>
-        <div><dt>Feels like</dt><dd>A full-screen now-playing view</dd></div>
-      </dl>
-    </a>
-  </div>
-
-  <p class="aside">
-    The <a href="demo.html">Demo tab</a> is shared across all three for now. Once
-    you pick a direction it gets restyled to match, and this picker page comes
-    out so <code>index.html</code> becomes the real landing page.
-  </p>
-</main>
+<script src="js/lyric-engine.js"></script>
+<script>
+  window.LyricDemo.mount(document.getElementById('hero-player'));
+</script>
 
 </body>
 </html>

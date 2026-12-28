@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Set up — Spotify Lyrics Sync</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+<link rel="alternate icon" href="favicon.ico" />
+<link rel="apple-touch-icon" href="assets/icon.png" />
+<meta name="description" content="Run Spotify Lyrics Sync on your own machine: Spotify credentials, env file, npm install, npm start." />
+<link rel="preconnect" href="https://api.fontshare.com" />
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" />
+<link rel="stylesheet" href="css/base.css" />
+<link rel="stylesheet" href="css/a.css" />
+<link rel="stylesheet" href="css/setup.css" />
+</head>
+<body>
+
+<a class="skip-link btn btn--primary" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav__inner">
+    <a class="nav__brand" href="index.html">
+      <span class="nav__mark" aria-hidden="true">L</span>
+      Lyrics Sync
+    </a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="index.html#what" class="nav__hide-sm">What it does</a>
+      <a href="demo.html">Demo</a>
+      <a href="setup.html" aria-current="page">Set up</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap setup">
+
+  <div class="setup__head">
+    <h1 class="setup__title">Run it on your own machine.</h1>
+    <p class="setup__lede">
+      This is a dev-mode desktop app rather than a packaged installer, so
+      you'll run it from source with Node. The one real piece of friction is
+      Spotify's: reading your playback state needs your own free developer
+      credentials, requested once below.
+    </p>
+    <p class="setup__meta">Needs Node.js 18+ · A free Spotify account · About five minutes</p>
+  </div>
+
+  <ol class="steps setup__steps">
+
+    <li class="step">
+      <h3>Clone it and install dependencies</h3>
+      <p>Get the source and pull in Electron and the Anthropic SDK.</p>
+      <pre class="code"><code>git clone https://github.com/pranav-darga/spotify-breakdown.git
+cd spotify-breakdown
+npm install</code></pre>
+    </li>
+
+    <li class="step">
+      <h3>Create a Spotify developer app</h3>
+      <p>
+        At the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a>,
+        click <strong>Create app</strong>.
+      </p>
+      <ul class="setup__checklist">
+        <li>
+          Set the redirect URI to exactly
+          <code>http://127.0.0.1:8888/callback</code>: not <code>localhost</code>,
+          no trailing slash, no <code>https</code>. Spotify matches it
+          character for character.
+        </li>
+        <li>Enable the <strong>Web API</strong> under which APIs/SDKs you plan to use, then save.</li>
+        <li>Open the app's <strong>Settings</strong> and copy the Client ID and Client secret.</li>
+      </ul>
+    </li>
+
+    <li class="step">
+      <h3>Add your credentials</h3>
+      <p>
+        Copy <code>.env.example</code> to <code>.env</code> in the project root
+        and fill in what you just copied:
+      </p>
+      <pre class="code"><code>SPOTIFY_CLIENT_ID=your_client_id
+SPOTIFY_CLIENT_SECRET=your_client_secret
+
+# Optional. Powers the AI summary and per-line context notes.
+# Lyrics and sync work fully without it; those sections just stay hidden.
+ANTHROPIC_API_KEY=your_anthropic_key</code></pre>
+      <p class="setup__note">
+        Get an Anthropic key from the
+        <a href="https://console.anthropic.com" target="_blank" rel="noopener">Anthropic console</a>
+        if you want the AI notes. It's the only paid piece; lyric sync itself is free.
+      </p>
+    </li>
+
+    <li class="step">
+      <h3>Start it</h3>
+      <pre class="code"><code>npm start</code></pre>
+      <p>
+        First run shows an in-app overlay: a browser window opens for you to
+        log in to Spotify, then redirects to a page that says
+        <em>"This site can't be reached."</em> That's expected, since nothing
+        is listening on that port. Copy the full URL from the address bar and
+        paste it into the overlay. After that, press play in Spotify and the
+        window follows along on its own.
+      </p>
+    </li>
+
+  </ol>
+
+  <div class="setup__help">
+    <h2>If something doesn't work</h2>
+    <dl class="setup__faq">
+      <div>
+        <dt>Auth fails or the overlay rejects the pasted URL</dt>
+        <dd>Double check the redirect URI in the Spotify dashboard matches <code>http://127.0.0.1:8888/callback</code> exactly, and that you pasted the whole URL, including the query string, from the address bar.</dd>
+      </div>
+      <div>
+        <dt>Lyrics show up but don't scroll with the song</dt>
+        <dd>Not every track has timed lyrics on <a href="https://lrclib.net" target="_blank" rel="noopener">lrclib.net</a>. When none exist, the app falls back to unsynced lyrics scraped from Genius. The words and AI notes still work, but nothing can follow along with playback.</dd>
+      </div>
+      <div>
+        <dt>No summary or context notes appear</dt>
+        <dd>Those need <code>ANTHROPIC_API_KEY</code> set. Without it the app logs a line to the console and runs fine with lyrics alone.</dd>
+      </div>
+      <div>
+        <dt>Nothing happens at all</dt>
+        <dd>Make sure something is actually playing in your own Spotify app. This reads your playback state; it doesn't control playback.</dd>
+      </div>
+    </dl>
+  </div>
+
+  <div class="cta-row">
+    <a class="btn btn--ghost" href="demo.html">See it working first →</a>
+    <a class="btn btn--ghost" href="https://github.com/pranav-darga/spotify-breakdown#readme">Full README on GitHub</a>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__grid">
+      <p>Spotify Lyrics Sync — a personal project by Pranav Darga.</p>
+      <p><a href="https://github.com/pranav-darga/spotify-breakdown">View on GitHub</a> · <a href="demo.html">Try the demo</a></p>
+    </div>
+    <p class="footer__legal">
+      Not affiliated with, endorsed by, or connected to Spotify AB. "Spotify" is
+      a trademark of Spotify AB, used here only to describe what this software
+      works with. Synced lyrics are sourced from lrclib.net; context notes are
+      generated with Anthropic's Claude.
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>
