@@ -83,15 +83,12 @@ body {
 }
 
 .nav__mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 0.9rem;
-  font-weight: 900;
+  flex-shrink: 0;
+  object-fit: cover;
 }
 
 .nav__links {
@@ -205,6 +202,26 @@ body {
   color: var(--ink-dim);
   font-size: var(--t-xs);
   letter-spacing: 0.01em;
+}
+
+.hero__facts {
+  margin-top: var(--s-12);
+  padding-top: var(--s-8);
+  border-top: 1px solid var(--hairline);
+  display: grid;
+  gap: var(--s-4);
+  max-width: 46ch;
+}
+
+.hero__facts li {
+  color: var(--ink-dim);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+}
+
+.hero__facts strong {
+  color: var(--ink);
+  font-weight: 800;
 }
 
 /* ── App window mock (the hero object) ─────────────────────────────── */
