@@ -16,7 +16,7 @@ The people evaluating this site are not the same as the people who would use the
 
 ## Product Purpose
 
-A promotional site for Spotify Lyrics Sync, a desktop popup that shows real-time synced lyrics for whatever is playing on Spotify, with AI-generated per-line context notes and a whole-song summary.
+A promotional site for Spotify Breakdown, a desktop popup that shows real-time synced lyrics for whatever is playing on Spotify, with AI-generated per-line context notes and a whole-song summary.
 
 The site exists as a portfolio proof piece. The portfolio's own project slides are still placeholders awaiting real demo links, and this fills one of them with something genuinely built and checkable. Success means a recruiter understands what the app does within seconds, believes it actually works, and either sets it up or comes away convinced the person who built it can ship real software.
 

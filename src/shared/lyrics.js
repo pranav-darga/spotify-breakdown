@@ -9,7 +9,7 @@ async function fetchLyrics(artist, title, album, durationMs) {
   });
   try {
     const res = await fetch(`https://lrclib.net/api/get?${params}`, {
-      headers: { 'Lrclib-Client': 'spotify-lyrics-sync/1.0' },
+      headers: { 'Lrclib-Client': 'spotify-breakdown/1.0' },
     });
     if (!res.ok) return null;
     const data = await res.json();

@@ -1,4 +1,4 @@
-# Spotify Lyrics Sync
+# Spotify Breakdown
 
 A desktop popup that follows along with whatever you're listening to on Spotify — synced lyrics, an AI-generated summary of the song's meaning, and hover/click context notes on individual lines.
 

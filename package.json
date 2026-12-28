@@ -1,5 +1,5 @@
 {
-  "name": "spotify-lyrics",
+  "name": "spotify-breakdown",
   "version": "1.0.0",
   "description": "Desktop popup showing real-time synced lyrics for Spotify, with AI-generated context and summaries",
   "main": "src/main/main.js",

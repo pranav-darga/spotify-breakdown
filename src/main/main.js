@@ -30,7 +30,7 @@ function launch() {
 // generic Electron group and the icon does not follow it to a pinned
 // entry. Must be set before any window exists.
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.spotify-lyrics.desktop');
+  app.setAppUserModelId('com.spotify-breakdown.desktop');
 }
 
 app.whenReady().then(() => {
