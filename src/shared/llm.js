@@ -20,7 +20,7 @@ function isLlmAvailable() {
 const SYSTEM_PROMPT = `You are a music analyst. Given a song's lyrics as numbered lines, respond with ONLY strict JSON (no markdown fences, no commentary, no leading/trailing text) matching this exact shape:
 
 {
-  "summary": "2-4 sentence explanation of the song's overall meaning. If the song is part of an album, consider any re themes, and any relevant album/artist context.",
+  "summary": "2-4 sentence explanation of the song's overall meaning, themes, and any relevant album/artist context.",
   "snippets": [
     { "startLine": <int>, "endLine": <int>, "note": "1-2 sentence explanation of what this line or lines refer to or mean." }
   ]

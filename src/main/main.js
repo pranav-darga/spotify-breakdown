@@ -2,6 +2,7 @@ const electron = require('electron');
 const { createMainWindow } = require('./window.js');
 const { registerIpcHandlers } = require('./ipc.js');
 const { PollingService } = require('./pollingService.js');
+const { pruneCache } = require('../shared/cache.js');
 
 const { app, BrowserWindow } = electron;
 
@@ -33,6 +34,7 @@ if (process.platform === 'win32') {
 }
 
 app.whenReady().then(() => {
+  pruneCache();
   launch();
 
   app.on('activate', () => {
